@@ -66,9 +66,12 @@ Add a development dependency only if Vue, Vite or the web platform cannot reason
 
 `npm test` runs the unit tests, builds the library, builds the test app with it, checks the types of that app and opens it with Playwright on port 4380. Playwright uses the Chromium at `CHROME_PATH`; without it, install a browser once with `npx playwright install chromium`.
 
+GitHub checks code style, types and all tests on every push and every pull request (`.github/workflows/tests.yml`), beside the design system as it is published there. A change that needs something new from the design system is therefore pushed after it.
+
 ## Project structure
 
 ```text
+.github/             Workflow that runs all checks on GitHub
 src/
   components.ts      The one list of public components, from which imports, plugin and module learn
                      their names
@@ -147,7 +150,7 @@ Everything MUST be tested, and the tests come first:
 - **Inline comments are not allowed**, neither in TypeScript nor in templates, CSS or configuration files. Directives that tools require in comment form, such as `@vue-expect-error`, are exempt.
 - **Every module, component, class, interface, type, function, method, property, field and constant MUST have a doc comment** (`/** … */`), whether exported or not, including `private` and `protected` members and test code.
 - Doc comments describe purpose and contract: what something is, what it is for, why it is needed where that may surprise, and its parameters, return value and errors (`@param`, `@returns`, `@throws`). They do not describe how it works.
-- TypeScript files start with a module doc comment (`@module`). The script of a component starts with the doc comment of the component, and every member of its props, events and slots has one, because editors show it to the developers of the apps.
+- TypeScript files start with a module doc comment (`@module`), workflows with a comment that says what they are for. The script of a component starts with the doc comment of the component, and every member of its props, events and slots has one, because editors show it to the developers of the apps.
 
 ESLint checks these rules as far as it can. Never switch off a rule without asking.
 

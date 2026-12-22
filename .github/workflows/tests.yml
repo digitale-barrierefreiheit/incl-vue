@@ -1,0 +1,45 @@
+# Checks every push and every pull request. The design system is checked out beside the library,
+# which uses its CSS and is compared with its manual.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: incl-vue
+    steps:
+      - name: Check out the library
+        uses: actions/checkout@v7
+        with:
+          path: incl-vue
+      - name: Check out the design system
+        uses: actions/checkout@v7
+        with:
+          repository: digitale-barrierefreiheit/design-system
+          path: design-system
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: incl-vue/package-lock.json
+      - name: Install the dependencies
+        run: npm ci
+      - name: Check code style and format
+        run: npm run lint
+      - name: Check the types
+        run: npm run typecheck
+      - name: Install the browser for the end-to-end tests
+        run: npx playwright install --with-deps chromium
+      - name: Run all tests
+        run: npm test

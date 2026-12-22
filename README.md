@@ -187,6 +187,8 @@ npx vitest
 | run all tests, also those in a browser      | `npm test`                                |
 | build the library                           | `npm run build`                           |
 
+GitHub runs all checks and tests on every push and every pull request.
+
 The manual comes first: it specifies every component, and a test compares both. If something is missing or wrong there, it is corrected there before the component changes. [AGENTS.md](AGENTS.md) explains how the library is built and which rules hold for its code – for people as well as for AI agents.
 
 ## License
