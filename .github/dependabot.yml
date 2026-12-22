@@ -1,5 +1,6 @@
 # Dependabot proposes updates every week: minor and patch versions in one pull request, each major
-# version in its own. TypeScript 7 is left out for the reason that AGENTS.md gives.
+# version in its own. The CSS of the design system is left out, because Dependabot stops at a package
+# from a folder beside this repository, and TypeScript 7 for the reason that AGENTS.md gives.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -17,6 +18,7 @@ updates:
           - minor
           - patch
     ignore:
+      - dependency-name: '@digitale-barrierefreiheit/css'
       - dependency-name: typescript
         update-types:
           - version-update:semver-major
