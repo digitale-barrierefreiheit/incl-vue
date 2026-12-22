@@ -45,7 +45,7 @@ The design system is the sibling checkout `../design-system`; its `AGENTS.md` de
 - **Vitest** with Vue Test Utils for unit and component tests, **Playwright** with axe-core for end-to-end tests.
 - **ESLint** for the rules below, **Prettier** for the format.
 
-All dependencies SHOULD be at their latest stable versions and are not pinned to exact ones. Follow the official documentation of the installed versions rather than memory. One major version is held back on purpose: **TypeScript 6**, because TypeScript 7, the native port, offers no compiler API yet, which vue-tsc and typescript-eslint need.
+All dependencies SHOULD be at their latest stable versions and are not pinned to exact ones; Dependabot proposes updates every Monday (`.github/dependabot.yml`). Follow the official documentation of the installed versions rather than memory. One major version is held back on purpose: **TypeScript 6**, because TypeScript 7, the native port, offers no compiler API yet, which vue-tsc and typescript-eslint need. As soon as they support it, remove the exception in `.github/dependabot.yml` too.
 
 Add a development dependency only if Vue, Vite or the web platform cannot reasonably do the job. A dependency at runtime MUST NOT be added without the requester's approval. Install nothing system-wide: Node.js comes from NVM (`engines` in `package.json` names the versions), other tools run in Docker.
 
@@ -71,7 +71,7 @@ GitHub checks code style, types and all tests on every push and every pull reque
 ## Project structure
 
 ```text
-.github/             Workflow that runs all checks on GitHub
+.github/             Checks of every push on GitHub, and weekly proposals for updates
 src/
   components.ts      The one list of public components, from which imports, plugin and module learn
                      their names
