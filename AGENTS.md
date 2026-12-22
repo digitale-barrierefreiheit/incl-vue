@@ -1,0 +1,187 @@
+# AGENTS.md
+
+Central instructions for AI agents working in this repository. The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
+
+## Goal
+
+This repository holds **InCL Vue** ("Inclusive Component Library for Vue"): the components of the design system of **Digitale Barrierefreiheit e.V.** for apps with Vue and Nuxt, to be published as `@digitale-barrierefreiheit/vue`. The association is a German non-profit (eingetragener Verein) in Nuremberg that promotes the accessibility of digital products in German-speaking regions. InCL Vue is one of three component libraries; those for iOS and Android are projects of their own.
+
+- **It does what the design system specifies.** The manual describes every component with its interface for Vue; this library builds it, no more and no less.
+- **It is easy to use.** An app adds one plugin (Vue) or one module (Nuxt) and finds every component in its templates. The plugin also works in VitePress, because the manual may show components of this library in its examples. What apps easily forget, the components do by themselves: ids, descriptions, focus, keys and announcements.
+- **It is accessible.** A barrier in a component is a barrier in every app that uses it, and undermines the association's credibility. Accessibility is never traded for visual design, convenience or speed.
+- **It is simple.** Small parts with clear names, code that reads nearly like natural language, and tests for everything.
+
+What comes next:
+
+- **New components** follow the manual, navigation first. The contract test reports every component that the manual specifies and this library does not have yet as "todo".
+- **The demo**, a sample app, as soon as the design system delivers layouts, above all the app frame (app shell). It shows what an app with this library looks like, with all components in their variants and states. `tests/app` is not the demo but a fixture of the end-to-end tests.
+- **Its address** will be https://design.digitale-barrierefreiheit.org/demo/, below the manual. Only the repository of the design system can publish there: its workflow will fetch this repository, build the demo as static pages and add them to the manual. The demo therefore has to work below `/demo/` and without a server.
+
+## The design system is the contract
+
+The design system is the sibling checkout `../design-system`; its `AGENTS.md` describes how it works. It specifies how components look and behave and delivers their CSS as `@digitale-barrierefreiheit/css`; this library turns both into components (D-083 in its `DECISIONS.md`).
+
+- Every component has a page in `../design-system/docs/komponenten/`. The section „Schnittstelle: Vue und Nuxt“ decides on names, props, models, events and slots, „Schnittstelle: CSS-Klassen“ on the HTML, and the sections before them on states, keys, focus and what screen readers read out. All of it is binding, also rules marked „(Vorschlag)“, although these may still change.
+- Read the whole page before you build or change a component, not only its samples.
+- A component MUST NOT offer anything that its page does not specify. If a page contradicts itself, leaves something open or would lead to a barrier, ask the requester: the page changes first, then the component. Never guess and never deviate without saying so.
+- **Look belongs there.** This library has no styles of its own: no `<style>` blocks, no `style` attributes, no class names that the CSS package does not know, and no utility classes of Tailwind CSS, not even in the test app. A component that has the right HTML and still looks wrong is a finding for the design system.
+- **Behavior belongs here.** Every script that a component needs is written in this library, such as the Enter key on toggle buttons or the links of an error summary. The manual shows scripts for websites without Vue; components do the same and stay silent where such a script has already answered a key (`defaultPrevented`).
+- Symbols are the classes `icon icon-<name>`; `../design-system/icons/icons.json` lists the names.
+- Agents MUST NOT change anything in `../design-system` unless the requester asks for it. Report findings instead.
+- `package.json` links the CSS from the working tree of the design system, and `src/__tests__/contract.spec.ts` reads its manual. Others may be working there, and every change arrives here at once. If a test fails for no apparent reason, look first whether something has just changed there.
+
+## Language
+
+- Code, identifiers, file names, doc comments, commit messages and the documents of this repository are English, in American spelling.
+- What people see or hear in an app is German. The few words that components bring themselves, such as „(freiwillig)“, „Fehler:“ or „(externer Link)“, are fixed by the manual, and each stands in one place of the code. Everything else comes from the app as a prop or a slot: components MUST NOT invent texts.
+- German texts in tests and in the test app address people with "du", as the manual does.
+
+## Tech stack
+
+- **Vue 3** single-file components with `<script setup lang="ts">` and **TypeScript**. Vue is the only dependency at runtime.
+- A **Nuxt 4** module in `src/nuxt/`, and a Vue plugin for apps without Nuxt.
+- **Tailwind CSS 4** belongs to the CSS of the design system. It runs in the apps, here only in `tests/app`.
+- **Vite** builds plain ES modules in the structure of `src/`, from which an app bundles only what it uses. **vue-tsc** checks the types and writes them to `dist/`.
+- **Vitest** with Vue Test Utils for unit and component tests, **Playwright** with axe-core for end-to-end tests.
+- **ESLint** for the rules below, **Prettier** for the format.
+
+All dependencies SHOULD be at their latest stable versions and are not pinned to exact ones. Follow the official documentation of the installed versions rather than memory. One major version is held back on purpose: **TypeScript 6**, because TypeScript 7, the native port, offers no compiler API yet, which vue-tsc and typescript-eslint need.
+
+Add a development dependency only if Vue, Vite or the web platform cannot reasonably do the job. A dependency at runtime MUST NOT be added without the requester's approval. Install nothing system-wide: Node.js comes from NVM (`engines` in `package.json` names the versions), other tools run in Docker.
+
+## Commands
+
+| Purpose                                                           | Command                                   |
+| ----------------------------------------------------------------- | ----------------------------------------- |
+| Install dependencies                                              | `npm ci`                                  |
+| Run unit and component tests again with every change (TDD)        | `npx vitest`                              |
+| Run a single test file                                            | `npx vitest run <path>`                   |
+| Check the types                                                   | `npm run typecheck`                       |
+| Check the code with ESLint and Prettier                           | `npm run lint`                            |
+| Correct what ESLint and Prettier can correct                      | `npm run format`                          |
+| Build the library into `dist/`                                    | `npm run build`                           |
+| Run all tests                                                     | `npm test`                                |
+| Run a single end-to-end test file against the test app built last | `npx playwright test <path>`              |
+| Try the components in the test app on http://localhost:3000       | `npm run build && npx nuxt dev tests/app` |
+
+`npm test` runs the unit tests, builds the library, builds the test app with it, checks the types of that app and opens it with Playwright on port 4380. Playwright uses the Chromium at `CHROME_PATH`; without it, install a browser once with `npx playwright install chromium`.
+
+## Project structure
+
+```text
+src/
+  components.ts      The one list of public components, from which imports, plugin and module learn
+                     their names
+  index.ts           Everything that an app can import
+  plugin.ts          Vue plugin that registers the components
+  nuxt/              Nuxt module and its plugin, which lets <NuxtLink> render the links
+  actions/           Buttons
+  links/             Links, link lists and calls to action
+  cards/             Cards and their lists
+  choices/           Checkboxes, radio buttons, toggle buttons, segmented buttons and switches, with
+                     their groups
+  fields/            Text field, text area and dropdown
+  notices/           Notices and the error summary
+  shared/            What several of these domains need, such as ids, hints and error messages
+  __tests__/         Tests of the library as a whole: the contract with the manual, the plugin, the
+                     HTML from the server and the README; also what all tests share
+tests/
+  app/               Nuxt app that uses the built library like any other app
+  e2e/               End-to-end tests of that app
+lint/                ESLint rules of this project about comments
+```
+
+## Building a component
+
+- A public component is called `Dbf<Name>`, lives in the folder of its domain and stands in `src/components.ts`. Everything else is internal: it has no prefix, and apps cannot import it.
+- Declare the interface with `defineProps`, `defineModel`, `defineEmits` and `defineSlots`. Destructure the props with their defaults, and name each default with `@default`.
+- Native attributes that an app writes on a component reach the element that they are about: `name` or `autocomplete` the input, not the frame around it (`inheritAttrs: false` and `v-bind="$attrs"`). Their types come from `src/shared/native-attributes.ts`.
+- An `aria-describedby` of the app adds to the descriptions of the component (`referTo()`) and never replaces them.
+- Ids come from `useControlIds()` or `useId()`, so that server and browser give the same ones. A group gives ids to the choices in its slot, which it reads with `useSlotNodes()`, and shares its state with `provide()` and `inject()`.
+- **Rendering on the server is essential.** Its HTML is complete, with answers, hints, errors and references. Code that needs the browser runs in event handlers, in `onMounted()` or in watchers that run after rendering, never during setup. Whatever HTML can do without JavaScript, such as sending a form, works without it.
+- An element that screen readers read out when it changes (`role="status"`, `role="alert"`) stays on the page while it is empty, because they only notice changes in an element that they know.
+- Types rule out a wrong use wherever they can. Where they cannot and people would be left without help, `warnWhen()` tells the developer. An app built for production stays silent.
+- Components MUST NOT send requests, load anything or store anything, such as cookies or local storage.
+
+Good examples: `src/links/DbfLinkList.vue` (the simplest one), `src/fields/DbfTextArea.vue` (a field), `src/choices/DbfCheckboxGroup.vue` (a group).
+
+## Accessibility
+
+- **WCAG 2.2 level AA is the minimum** for every component in every state. Level AAA SHOULD be met wherever feasible, e.g. targets of 44 × 44 CSS pixels.
+- Native HTML first, ARIA only where HTML has no means. Links lead somewhere, buttons start an action; never swap their roles. What stays on until it is switched off is a checkbox or a radio button, never a `<button>` with `aria-pressed`.
+- The browser never checks an answer itself, because it would do so in its own words and often before anyone has made a mistake: never `required`, `pattern`, `minlength`, `maxlength` or the types `email`, `url` and `number`. The form checks the answers and says what is wrong through `error` and `DbfErrorSummary`.
+- Never `placeholder`, which disappears while people type, and never `target`: every link opens in the same tab.
+- Whatever is not available says why.
+- The focus only moves where people expect it, such as to the error summary after they have sent a form. Nothing closes by itself, and nothing flashes.
+- Automated tests find only part of all barriers. After a visible change, look at the test app: with the keyboard alone, 320 CSS pixels wide, with 200 % text, in light and dark mode, in a contrast theme and without JavaScript. Tell the requester which checks with screen readers are still open.
+
+## Test-driven development
+
+Everything MUST be tested, and the tests come first:
+
+1. Write a test that describes the intended behavior, run it and see it fail for the expected reason.
+2. Write the simplest implementation that makes it pass.
+3. Refactor while all tests stay green.
+
+- Tests live in `__tests__` folders next to the code: `<Unit>.spec.ts` for unit and component tests (Vitest), `<topic>.e2e.spec.ts` in `tests/e2e/` for what only a real browser can show, such as focus, scrolling, keys and pages without JavaScript (Playwright).
+- Component tests take the samples of the manual: they render the one for Vue and compare it with the one in HTML (`renderExample()` and `canonicalize()` in `src/__tests__/examples.ts`). States, keys and announcements have tests of their own.
+- `src/__tests__/contract.spec.ts` compares the interface of every component with the manual. It fails as soon as either of them changes alone.
+- A warning that no test expects lets the test fail; `expectWarning()` expects one.
+- A new public component also gets a place in `src/__tests__/server-rendering.spec.ts` and on a page of `tests/app`. There axe-core checks it in light and dark mode, every class has to exist in the CSS of the design system, and the console has to stay empty.
+- `tests/app/app/components/WrongUse.vue` collects mistakes that the types have to find.
+- Logic is tested in all branches. Test code follows the same rules as all other code.
+
+## Architecture and code
+
+### Structure
+
+- Every module, component, class, method and function MUST have **exactly one responsibility** at its level of abstraction. If describing it needs an "and", split it.
+- Everything MUST be small and simple: as little as possible, as much as needed. Do not write code for needs that nobody has yet.
+- Folders follow the domains of the design system, not technical kinds: no folders such as `utils`, `helpers` or `composables`. What several components of a domain share becomes a module there; only what several domains need goes into `shared/`.
+- Use well-known patterns and the best practices of Vue: composables (`use…`), functional components, directives, dependency injection.
+- Types are precise. Avoid `any`; use `unknown` where a type is not known.
+
+### Names and comments
+
+- Names MUST say clearly, in the words of the domain, what something is and what it is for, so that the code reads nearly like natural language: `findAvailableControl(control)`, `warnWhen(() => disabled && !hint, …)`. Avoid unclear abbreviations and generic names such as `data`, `info` or `helper`.
+- **Inline comments are not allowed**, neither in TypeScript nor in templates, CSS or configuration files. Directives that tools require in comment form, such as `@vue-expect-error`, are exempt.
+- **Every module, component, class, interface, type, function, method, property, field and constant MUST have a doc comment** (`/** … */`), whether exported or not, including `private` and `protected` members and test code.
+- Doc comments describe purpose and contract: what something is, what it is for, why it is needed where that may surprise, and its parameters, return value and errors (`@param`, `@returns`, `@throws`). They do not describe how it works.
+- TypeScript files start with a module doc comment (`@module`). The script of a component starts with the doc comment of the component, and every member of its props, events and slots has one, because editors show it to the developers of the apps.
+
+ESLint checks these rules as far as it can. Never switch off a rule without asking.
+
+### Formatting
+
+Prettier (`.prettierrc.json`: no semicolons, single quotes, 100 characters per line) and `.editorconfig` (UTF-8, two spaces) define the format. `npm run format` applies it.
+
+## Publication
+
+The code is public at https://github.com/digitale-barrierefreiheit/incl-vue under the [MIT license](LICENSE).
+
+The package is not on npm yet. `"private": true` in `package.json` keeps anyone from publishing it by mistake, until the association decides on the first release. Agents MUST NOT publish anything without being asked.
+
+`npm pack` builds the library and packs it as npm would publish it. Once it is published, versions follow [Semantic Versioning](https://semver.org): to remove or rename a prop, a model, an event, a slot or a component is a breaking change.
+
+## Definition of done
+
+A task is done when:
+
+- [ ] the component does what its page in the manual says, and the requester knows every open question and every finding for the design system,
+- [ ] the tests were written first, and `npm test` passes,
+- [ ] `npm run typecheck` and `npm run lint` report no problems,
+- [ ] visible changes were checked as described under Accessibility, or the requester was told which checks are still open,
+- [ ] every declaration has a doc comment, and there are no inline comments,
+- [ ] `README.md` and this file are up to date.
+
+## Git
+
+- Commit, push and open pull requests only when asked.
+- Commit messages are one English sentence in the past tense ending with a period, e.g. `Added the error summary.`
+- Code, commits, issues and pull requests MUST NOT carry any note about AI tools that took part: no co-author lines or other trailers, nothing such as "Generated with …", even if a tool adds it by default.
+- Never commit generated files such as `dist/`, and never secrets, personal data or details of internal systems: the repository is public, and what was pushed once cannot be taken back.
+
+## About this file
+
+- `AGENTS.md` is the single source of instructions for all AI agents. Files for single tools, such as `CLAUDE.md`, only refer to it.
+- Keep it current: a change to conventions, commands or structure updates this file in the same commit.

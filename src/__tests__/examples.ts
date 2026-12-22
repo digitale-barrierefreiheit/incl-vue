@@ -1,0 +1,130 @@
+/**
+ * Renders examples as an app would write them and compares them with the HTML that the manual of the
+ * design system prescribes.
+ *
+ * @module
+ */
+import { mount, type VueWrapper } from '@vue/test-utils'
+import { defineComponent, h, type Component } from 'vue'
+import { dbfComponents } from '../plugin.ts'
+
+/**
+ * Values and functions that the template of an example uses.
+ */
+type ExampleState = Record<string, unknown>
+
+/**
+ * Creates an app component from the template of an example.
+ *
+ * @param template - Template of the example.
+ * @param state - Values and functions that the template uses.
+ * @returns The component of the example.
+ */
+export function defineExample(template: string, state: ExampleState = {}): Component {
+  return defineComponent({ setup: () => state, template })
+}
+
+/**
+ * Shows an example on the page of an app that uses the plugin of the library.
+ *
+ * @param template - Template of the example.
+ * @param state - Values and functions that the template uses.
+ * @returns The mounted example.
+ */
+export function mountExample(template: string, state?: ExampleState): VueWrapper {
+  return mount(() => h(defineExample(template, state)), {
+    attachTo: document.body,
+    global: { plugins: [dbfComponents] },
+  })
+}
+
+/**
+ * Orders the classes of an element, and drops the attribute if it holds none.
+ *
+ * @param element - Element whose classes to order.
+ */
+function sortClasses(element: Element): void {
+  element.className = [...element.classList].toSorted().join(' ')
+  if (!element.className) element.removeAttribute('class')
+}
+
+/**
+ * Orders the attributes of an element by their names.
+ *
+ * @param element - Element whose attributes to order.
+ */
+function sortAttributes(element: Element): void {
+  const attributes = [...element.attributes].toSorted((one, other) =>
+    one.name.localeCompare(other.name),
+  )
+  attributes.forEach(({ name }) => element.removeAttribute(name))
+  attributes.forEach(({ name, value }) => element.setAttribute(name, value))
+}
+
+/**
+ * Lists the comments inside an element, which Vue leaves there as placeholders.
+ *
+ * @param element - Element to search.
+ * @returns The comments at any depth.
+ */
+function listComments(element: Element): Node[] {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_COMMENT)
+  const comments: Node[] = []
+  while (walker.nextNode()) comments.push(walker.currentNode)
+  return comments
+}
+
+/**
+ * Gives new ids to the elements that others refer to, in the order of the references, and removes
+ * every other id.
+ *
+ * @param container - Element around the HTML.
+ */
+function unifyIds(container: Element): void {
+  const newIds = new Map<string, string>()
+  for (const attribute of ['for', 'aria-describedby']) {
+    container.querySelectorAll(`[${attribute}]`).forEach((element) => {
+      const ids = element.getAttribute(attribute)!.split(' ')
+      ids.filter((id) => !newIds.has(id)).forEach((id) => newIds.set(id, `id-${newIds.size + 1}`))
+      element.setAttribute(attribute, ids.map((id) => newIds.get(id)).join(' '))
+    })
+  }
+  container.querySelectorAll('[id]').forEach((element) => {
+    if (newIds.has(element.id)) element.id = newIds.get(element.id)!
+    else element.removeAttribute('id')
+  })
+}
+
+/**
+ * Writes HTML in one canonical form, so that two pieces with the same meaning look the same: without
+ * comments, with sorted attributes and classes, with the same ids for the same references, without the
+ * line breaks and indentation between elements, and with every other run of space as a single one.
+ *
+ * @param html - HTML as rendered or as written in the manual.
+ * @returns The canonical form of the HTML.
+ */
+export function canonicalize(html: string): string {
+  const container = document.createElement('div')
+  container.innerHTML = html
+    .trim()
+    .replace(/>\s*\n\s*</g, '><')
+    .replace(/[ \n]+/g, ' ')
+  listComments(container).forEach((comment) => comment.parentNode?.removeChild(comment))
+  unifyIds(container)
+  container.querySelectorAll('*').forEach((element) => {
+    sortClasses(element)
+    sortAttributes(element)
+  })
+  return container.innerHTML.replace(/></g, '>\n<')
+}
+
+/**
+ * Renders an example and returns its HTML in canonical form.
+ *
+ * @param template - Template of the example.
+ * @param state - Values and functions that the template uses.
+ * @returns The HTML of the example.
+ */
+export function renderExample(template: string, state?: ExampleState): string {
+  return canonicalize(mountExample(template, state).html({ raw: true }))
+}

@@ -1,0 +1,194 @@
+# InCL Vue
+
+**Inclusive Component Library for Vue** – the components of the [design system](https://design.digitale-barrierefreiheit.org/) of [Digitale Barrierefreiheit e.V.](https://digitale-barrierefreiheit.org/) for apps with Vue 3.5 or Nuxt 4.
+
+Forms, links and notices that everyone can use need many details that are easily forgotten: labels, hints and error messages that belong to their fields, keys that work, a focus in the right place, words for screen readers. These components bring them along. You add one plugin or one module, and write:
+
+```vue-html
+<DbfTextField
+  v-model="email"
+  label="E-Mail-Adresse"
+  hint="An sie schicken wir die Bestätigung."
+  :error="errors.email"
+/>
+```
+
+> [!NOTE]
+> Neither this library nor the CSS of the design system is published on npm yet. [Until then](#until-the-first-release), you install both from their repositories.
+
+## Set up
+
+You need three packages: the components, the CSS of the design system and [Tailwind CSS 4](https://tailwindcss.com/), on which the CSS builds.
+
+```bash
+npm install @digitale-barrierefreiheit/vue @digitale-barrierefreiheit/css tailwindcss @tailwindcss/vite
+```
+
+Import the CSS once in the style sheet of your app, after Tailwind CSS (`main.css` in the examples below):
+
+```css
+@import 'tailwindcss';
+@import '@digitale-barrierefreiheit/css';
+```
+
+### Nuxt
+
+Add the module to `nuxt.config.ts`:
+
+```ts
+import tailwindcss from '@tailwindcss/vite'
+
+export default defineNuxtConfig({
+  modules: ['@digitale-barrierefreiheit/vue/nuxt'],
+  css: ['~/assets/main.css'],
+  app: { head: { htmlAttrs: { lang: 'de' } } },
+  vite: { plugins: [tailwindcss()] },
+})
+```
+
+All components are now known in your templates. Your app bundles only those that it uses, and `<NuxtLink>` renders their links.
+
+### Vue
+
+Add Tailwind CSS to `vite.config.ts`:
+
+```ts
+import tailwindcss from '@tailwindcss/vite'
+import vue from '@vitejs/plugin-vue'
+import { defineConfig } from 'vite'
+
+export default defineConfig({ plugins: [vue(), tailwindcss()] })
+```
+
+Add the plugin where you create your app:
+
+```ts
+import { dbfComponents } from '@digitale-barrierefreiheit/vue'
+import { createApp } from 'vue'
+import App from './App.vue'
+import './main.css'
+
+createApp(App).use(dbfComponents).mount('#app')
+```
+
+The plugin registers all components. If your app needs only a few, leave the plugin out and import them where you use them:
+
+```ts
+import { DbfButton, DbfTextField } from '@digitale-barrierefreiheit/vue'
+```
+
+### Until the first release
+
+Clone both repositories side by side and pack this library. Pack it again whenever something has changed.
+
+```bash
+git clone https://github.com/digitale-barrierefreiheit/design-system.git
+git clone https://github.com/digitale-barrierefreiheit/incl-vue.git
+cd incl-vue
+npm ci
+npm pack
+```
+
+Then install the packed file and the CSS in your app, here with all three folders side by side:
+
+```bash
+npm install ../incl-vue/digitale-barrierefreiheit-vue-0.1.0.tgz ../design-system/packages/css tailwindcss @tailwindcss/vite
+```
+
+## Use the components
+
+A page with a form that says what is wrong, at its top and at the field:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+
+const email = ref('')
+const errors = ref<Record<string, string>>({})
+
+function send(): void {
+  errors.value = email.value ? {} : { email: 'Gib deine E-Mail-Adresse ein.' }
+}
+</script>
+
+<template>
+  <main class="section page-content stack">
+    <h1>Anmeldung</h1>
+    <form class="form" action="/anmeldung" novalidate @submit.prevent="send">
+      <DbfErrorSummary title="Deine Anmeldung wurde nicht gesendet." :errors />
+      <DbfTextField
+        id="email"
+        v-model="email"
+        label="E-Mail-Adresse"
+        hint="An sie schicken wir die Bestätigung."
+        :error="errors.email"
+        inputmode="email"
+        autocomplete="email"
+      />
+      <div class="actions">
+        <DbfButton type="submit">Anmelden</DbfButton>
+      </div>
+    </form>
+  </main>
+</template>
+```
+
+If someone sends the form without an address, the error summary takes the focus, screen readers read it out, and its link leads to the field. The field shows the same message, marks itself as invalid and names hint and message as its description.
+
+The [manual](https://design.digitale-barrierefreiheit.org/komponenten/) (in German) shows when to use which component, how it looks and behaves, and all its props, models, events and slots. Your editor shows them, too, while you type.
+
+| Component                          | Use it for                                                            | Manual                                                                                        |
+| ---------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `DbfButton`                        | an action; says when it is still going on and why it is not available | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
+| `DbfIconButton`                    | closing, searching or printing, shown as a symbol                     | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
+| `DbfToggleButton`                  | something beside a content that is on or off, such as captions        | [Toggle Button](https://design.digitale-barrierefreiheit.org/komponenten/toggle-button)       |
+| `DbfSegmentedButton`, `DbfSegment` | one of two to four short choices, such as a view                      | [Segmented Button](https://design.digitale-barrierefreiheit.org/komponenten/segmented-button) |
+| `DbfLink`                          | a way to a page, a file, another website or a protected area          | [Link](https://design.digitale-barrierefreiheit.org/komponenten/link)                         |
+| `DbfLinkList`                      | links that stand on their own                                         | [Link](https://design.digitale-barrierefreiheit.org/komponenten/link)                         |
+| `DbfCallToAction`                  | the most important way to go on from a page                           | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
+| `DbfCardList`, `DbfCard`           | two to six topics, each in a few sentences                            | [Card](https://design.digitale-barrierefreiheit.org/komponenten/card)                         |
+| `DbfNotice`                        | what people need to know now, such as the result of an action         | [Notice](https://design.digitale-barrierefreiheit.org/komponenten/notice)                     |
+| `DbfErrorSummary`                  | all errors of a form at its top, with links to the fields             | [Error Summary](https://design.digitale-barrierefreiheit.org/komponenten/error-summary)       |
+| `DbfTextField`                     | an answer on one line                                                 | [Text Field](https://design.digitale-barrierefreiheit.org/komponenten/text-field)             |
+| `DbfTextArea`                      | an answer on several lines; counts the characters if there is a limit | [Text Area](https://design.digitale-barrierefreiheit.org/komponenten/text-area)               |
+| `DbfDropdown`                      | one answer out of more than six                                       | [Dropdown](https://design.digitale-barrierefreiheit.org/komponenten/dropdown)                 |
+| `DbfRadioGroup`, `DbfRadioButton`  | one answer out of a few                                               | [Radio Button](https://design.digitale-barrierefreiheit.org/komponenten/radio-button)         |
+| `DbfCheckboxGroup`, `DbfCheckbox`  | several answers, or a single consent                                  | [Checkbox](https://design.digitale-barrierefreiheit.org/komponenten/checkbox)                 |
+| `DbfSwitchGroup`, `DbfSwitch`      | settings that apply at once                                           | [Switch](https://design.digitale-barrierefreiheit.org/komponenten/switch)                     |
+
+The online manual may not have the newest pages yet. They are in `docs/komponenten/` of the design system.
+
+## Good to know
+
+- **Layout** comes from classes of the design system, such as `page-content` for the content of a page, `form` for the fields of a form or `actions` for a row of buttons. Buttons and calls to action always stand in such a row; without it they become as wide as the form. The manual shows [all building blocks](https://design.digitale-barrierefreiheit.org/digital/bausteine).
+- **Native attributes** and listeners, such as `autocomplete` or `@change`, go straight to the input or the button. `required` and other attributes with which the browser would check an answer are missing on purpose: your form does that, and says what is wrong in clear words.
+- **Ids** come from the components. Give a field or a group an `id` only if something refers to it, such as the error summary.
+- **Pages from the server** are complete and usable before JavaScript has loaded, or without it.
+- **Links** open pages of your app without loading them anew, with Nuxt as well as with Vue Router. If another component renders the links of your app, provide it: `app.provide(LINK_COMPONENT, MyLink)`.
+- **Mistakes** show early: the types find a field without a label, and in development the console warns, for example, about a field that is not available and does not say why. Turn on [`strictTemplates`](https://github.com/vuejs/language-tools/wiki/Vue-Compiler-Options#stricttemplates) for the strictest check.
+- **Words** that components bring themselves, such as „(freiwillig)“ or „(externer Link)“, are German.
+
+## Work on the library
+
+You need Node.js 22, 24 or 26 (`engines` in `package.json` names the exact versions) and the [design system](https://github.com/digitale-barrierefreiheit/design-system) in the folder `design-system` beside this one.
+
+```bash
+npm ci
+npx playwright install chromium
+npx vitest
+```
+
+`npm ci` installs everything, the second command a browser for the end-to-end tests. `npx vitest` runs the unit tests again with every change.
+
+| You want to …                               | Command                                   |
+| ------------------------------------------- | ----------------------------------------- |
+| try the components on http://localhost:3000 | `npm run build && npx nuxt dev tests/app` |
+| check types, code style and format          | `npm run typecheck && npm run lint`       |
+| run all tests, also those in a browser      | `npm test`                                |
+| build the library                           | `npm run build`                           |
+
+The manual comes first: it specifies every component, and a test compares both. If something is missing or wrong there, it is corrected there before the component changes. [AGENTS.md](AGENTS.md) explains how the library is built and which rules hold for its code – for people as well as for AI agents.
+
+## License
+
+[MIT](LICENSE). The CSS of the design system has [a license of its own](https://github.com/digitale-barrierefreiheit/design-system#licence).
