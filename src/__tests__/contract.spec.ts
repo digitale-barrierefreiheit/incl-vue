@@ -8,6 +8,7 @@ import { globSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createChecker, type ComponentMeta, type PropertyMeta } from 'vue-component-meta'
+import * as publicComponents from '../components.ts'
 import { readSpecifications } from './manual.ts'
 
 /**
@@ -19,6 +20,11 @@ const NATIVE_PROPS = ['id', 'ariaDescribedby']
  * What the manual explains in its text, but does not declare in its sample.
  */
 const UNDECLARED: Record<string, string[]> = { DbfCardList: ['slot default'] }
+
+/**
+ * Interfaces that the manual declares, by the name of their component.
+ */
+const specifications = readSpecifications()
 
 /**
  * Reads the interface of components from their scripts.
@@ -88,7 +94,12 @@ function describeInterface(component: ComponentMeta, specification: ComponentMet
 }
 
 describe('the interface in the manual', () => {
-  readSpecifications().forEach((declarations, name) => {
+  it('exists for every component of the library', () => {
+    const unspecified = Object.keys(publicComponents).filter((name) => !specifications.has(name))
+    expect(unspecified).toEqual([])
+  })
+
+  specifications.forEach((declarations, name) => {
     const [path] = globSync(`src/*/${name}.vue`)
     const specificationPath = resolve(`${name}.vue`)
     checker.updateFile(specificationPath, `<script setup lang="ts">\n${declarations}</script>`)
