@@ -7,6 +7,11 @@ import type { AppRouter, HistoryStep } from '../shared/app-router.ts'
 import { describePage, type LeftPage } from './left-page.ts'
 
 /**
+ * Links with which people leave a page or go to another place of it. A tab only opens a section.
+ */
+const LINKS = 'a[href]:not([role="tab"])'
+
+/**
  * Entry of the browser history to which people have come.
  */
 export interface Arrival {
@@ -18,12 +23,12 @@ export interface Arrival {
 
 /**
  * Names the current entry of the browser history. Vue Router counts the entries, so that two visits of a
- * page have two names.
+ * page have two names. The address is no name, because it changes when people choose a section of Tabs.
  *
- * @returns The place of the entry in the history and its address.
+ * @returns The place of the entry in the history.
  */
 function nameHistoryEntry(): string {
-  return `${window.history.state?.position} ${window.location.href}`
+  return `${window.history.state?.position}`
 }
 
 /**
@@ -60,7 +65,7 @@ export function rememberPages(router: AppRouter, signal: AbortSignal): () => Arr
    * @param event - Click anywhere on the page.
    */
   function noteLink({ target }: MouseEvent): void {
-    const link = target instanceof Element ? target.closest<HTMLElement>('a[href]') : null
+    const link = target instanceof Element ? target.closest<HTMLElement>(LINKS) : null
     clickedLink = link
     pageBeforeScrolling = link && leadsToSection(link) ? describePage(link) : undefined
   }

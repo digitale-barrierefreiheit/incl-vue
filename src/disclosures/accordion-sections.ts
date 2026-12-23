@@ -4,12 +4,7 @@
  * @module
  */
 import { inject, provide, type InjectionKey, type Ref } from 'vue'
-import type { HeadingLevel } from '../shared/heading.ts'
-
-/**
- * Level of the headings in the titles of an accordion, which may stand deep in the outline of a page.
- */
-export type SectionHeadingLevel = HeadingLevel | 5 | 6
+import type { SectionHeadingLevel } from '../shared/heading.ts'
 
 /**
  * What all sections of an accordion have in common.

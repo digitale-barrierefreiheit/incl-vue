@@ -5,6 +5,7 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test'
 import { openBeforeScripts, openPage, test, waitForDrawing } from './pages.ts'
+import { measureTop } from './places.ts'
 
 /**
  * Finds the title of a disclosure.
@@ -15,16 +16,6 @@ import { openBeforeScripts, openPage, test, waitForDrawing } from './pages.ts'
  */
 function findTitle(page: Page, words: string): Locator {
   return page.locator('summary', { hasText: words })
-}
-
-/**
- * Measures where an element stands in the window.
- *
- * @param element - Element of the page.
- * @returns The distance to the top of the window in pixels.
- */
-async function measureTop(element: Locator): Promise<number> {
-  return Math.round((await element.boundingBox())!.y)
 }
 
 /**

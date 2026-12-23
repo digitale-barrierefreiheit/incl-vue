@@ -30,4 +30,12 @@ const text = ref('')
   <DbfNavigationLink to="/kb" current="true">Wissen</DbfNavigationLink>
   <!-- @vue-expect-error Breadcrumbs begin with the pages above the current one. -->
   <DbfBreadcrumbs current-page="Overlay-Tools" />
+  <!-- @vue-expect-error A pagination asks for the address of every page. -->
+  <DbfPagination label="Seiten der Artikel" :page="1" :pages="9" to="/articles" />
+  <!-- @vue-expect-error The sections of Tabs begin with headings, whose level the app knows. -->
+  <DbfTabs label="Dein Gerät"><DbfTab id="mac" label="Mac" title="Auf dem Mac" /></DbfTabs>
+  <!-- @vue-expect-error Links lead to every section by its id. -->
+  <DbfTab label="Mac" title="Auf dem Mac">Öffne die Einstellungen.</DbfTab>
+  <!-- @vue-expect-error A section begins with a heading that is clear without its tab. -->
+  <DbfTab id="mac" label="Mac">Öffne die Einstellungen.</DbfTab>
 </template>

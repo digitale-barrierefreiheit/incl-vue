@@ -80,16 +80,18 @@ src/
   nuxt/              Nuxt module and its plugin, which lets <NuxtLink> render the links
   actions/           Buttons
   links/             Links, link lists and calls to action
-  navigation/        Navigations, skip link and breadcrumbs, and what happens when people open another
-                     page of an app or come back
+  navigation/        Navigations, skip link, breadcrumbs and pagination, and what happens when people
+                     open another page of an app or come back
   cards/             Cards and their lists
   disclosures/       Disclosures and accordions
+  tabs/              Tabs, the address that names the open section, and how people keep their place when
+                     the names become links
   choices/           Checkboxes, radio buttons, toggle buttons, segmented buttons and switches, with
                      their groups
   fields/            Text field, text area and dropdown
   notices/           Notices, how they come into view and give the focus back, and the error summary
-  shared/            What several of these domains need, such as ids, hints, error messages and the
-                     router of the app
+  shared/            What several of these domains need, such as ids, hints, error messages, the router
+                     of the app and places in the window that must not move
   __tests__/         Tests of the library as a whole: the contract with the manual, the plugin, the
                      HTML from the server and the README; also what all tests share
 tests/
@@ -123,7 +125,7 @@ Good examples: `src/links/DbfLinkList.vue` (the simplest one), `src/fields/DbfTe
 - Never `placeholder`, which disappears while people type, and never `target`: every link opens in the same tab.
 - Whatever is not available says why.
 - The focus only moves where people expect it, such as to the error summary after they have sent a form, to the title of a page that they have opened, or, when a notice closes with the focus in it, back to the button or field that they used before.
-- The page only scrolls by itself after an action of people, such as to the notice that tells its result, and no longer once they have gone on.
+- The page only scrolls by itself after an action of people, such as to the notice that tells its result, and no longer once they have gone on. What they read stays in its place when something around it opens, closes or gets another width.
 - Nothing closes by itself, except the open section of an accordion when people open another one, and nothing flashes.
 - Automated tests find only part of all barriers. After a visible change, look at the test app: with the keyboard alone, 320 CSS pixels wide, with 200 % text, in light and dark mode, in a contrast theme and without JavaScript. Tell the requester which checks with screen readers are still open.
 

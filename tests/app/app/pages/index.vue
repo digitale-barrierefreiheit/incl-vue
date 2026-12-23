@@ -22,6 +22,8 @@ const statute: LinkedFile = { format: 'PDF', bytes: 145_000 }
   <DbfLinkList>
     <li><DbfLink to="/satzung.pdf" :file="statute">Satzung</DbfLink></li>
     <li><DbfLink to="/actions">Aktionen</DbfLink></li>
+    <li><DbfLink to="/articles">Artikel</DbfLink></li>
+    <li><DbfLink to="/instructions#android">Mehr Kontrast auf Android</DbfLink></li>
   </DbfLinkList>
   <div class="actions">
     <DbfCallToAction to="/form">Melde dich an</DbfCallToAction>

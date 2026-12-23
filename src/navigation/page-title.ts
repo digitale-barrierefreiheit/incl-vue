@@ -9,7 +9,7 @@
  *
  * @returns The heading of the first level in the content, else the first one of the page.
  */
-function findPageTitle(): HTMLElement | null {
+export function findPageTitle(): HTMLElement | null {
   return document.querySelector<HTMLElement>('main h1') ?? document.querySelector('h1')
 }
 

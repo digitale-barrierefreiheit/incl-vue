@@ -8,11 +8,27 @@ import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, vi } from 'vitest'
 
 /**
- * Stands in for scrolling, which jsdom does not know because it draws no page.
+ * Stands in for what jsdom does not know because it draws no page.
  */
-const scroll = (): void => undefined
+const standIn = (): void => undefined
 
-Object.assign(Element.prototype, { scrollIntoView: scroll, scrollBy: scroll, scrollTo: scroll })
+/**
+ * Stands in for what tells the size of elements.
+ */
+class SizeObserver {
+  /**
+   * Begins to watch an element.
+   */
+  observe = standIn
+
+  /**
+   * Ends the watch.
+   */
+  disconnect = standIn
+}
+
+Object.assign(Element.prototype, { scrollIntoView: standIn, scrollBy: standIn, scrollTo: standIn })
+Object.assign(window, { ResizeObserver: SizeObserver })
 
 enableAutoUnmount(afterEach)
 

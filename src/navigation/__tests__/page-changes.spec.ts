@@ -4,11 +4,12 @@
  *
  * @module
  */
-import { flushPromises } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { config, flushPromises } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defineComponent, ref } from 'vue'
 import { createRouter, createWebHistory, type Router, type RouteRecordRaw } from 'vue-router'
 import { mountExample } from '../../__tests__/examples.ts'
+import { useColumn } from '../../tabs/__tests__/column.ts'
 
 /**
  * Creates a page of the app.
@@ -32,10 +33,24 @@ function definePage(
 const hasEvents = ref(false)
 
 /**
+ * Page with the same instructions for several devices.
+ */
+const INSTRUCTIONS = `
+  <div>
+    <h1 data-top="-900">Anleitung</h1>
+    <DbfTabs label="Dein Gerät" :heading-level="2">
+      <DbfTab id="mac" label="Mac" title="Auf dem Mac">Text</DbfTab>
+      <DbfTab id="android" label="Android" title="Auf Android">
+        <RouterLink to="/kontakt" data-top="600">Kontakt</RouterLink>
+      </DbfTab>
+    </DbfTabs>
+  </div>`
+
+/**
  * Pages of the app.
  */
 const PAGES: RouteRecordRaw[] = [
-  definePage('/', '<h1 data-top="200">Start</h1><p>Text</p>'),
+  definePage('/', '<div><h1 data-top="200">Start</h1><p>Text</p></div>'),
   definePage(
     '/kb',
     `<h1 data-top="-900">Wissen</h1>
@@ -62,6 +77,7 @@ const PAGES: RouteRecordRaw[] = [
   definePage('/termine', '<p v-if="!hasEvents">Lädt …</p><h1 v-else>Termine</h1>', () => ({
     hasEvents,
   })),
+  definePage('/anleitung', INSTRUCTIONS),
   definePage('/suche/:words', '<h1>Suche nach {{ $route.params.words }}</h1>'),
   definePage(
     '/kontakt',
@@ -83,6 +99,18 @@ const FRAME = `
   <main><RouterView /></main>`
 
 /**
+ * The same frame in an app that blends its pages into each other, as apps with Nuxt often do.
+ */
+const BLENDING_FRAME = FRAME.replace(
+  '<RouterView />',
+  `<RouterView v-slot="{ Component }">
+    <Transition mode="out-in">
+      <Suspense><component :is="Component" /></Suspense>
+    </Transition>
+  </RouterView>`,
+)
+
+/**
  * Finds an element that has to be on the page.
  *
  * @param selector - Selector of the element.
@@ -93,16 +121,22 @@ function find<Found extends HTMLElement>(selector: string): Found {
 }
 
 /**
- * Opens the app.
+ * Opens the app, which ends with the test.
  *
  * @param address - Address of its first page.
  * @param state - What the browser knows of the page if it has been open before.
+ * @param frame - Frame of the app.
  * @returns The router of the app.
  */
-async function openApp(address: string, state?: Record<string, unknown>): Promise<Router> {
+async function openApp(
+  address: string,
+  state?: Record<string, unknown>,
+  frame = FRAME,
+): Promise<Router> {
   window.history.replaceState(state, '', address)
   const router = createRouter({ history: createWebHistory(), routes: PAGES })
-  mountExample(FRAME, {}, [router])
+  onTestFinished(() => router.options.history.destroy())
+  mountExample(frame, {}, [router])
   await router.isReady()
   await flushPromises()
   return router
@@ -169,6 +203,8 @@ async function followLinkToSection(link: HTMLElement): Promise<void> {
   })
 }
 
+useColumn(true)
+
 beforeEach(() => {
   hasEvents.value = false
   vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
@@ -232,6 +268,21 @@ describe('a new page', () => {
       expect(document.activeElement?.textContent).toBe(title)
     },
   )
+
+  it('has the focus on the title of a section of its Tabs, but only after these have opened it', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => undefined)
+    vi.spyOn(config.global.stubs, 'transition', 'get').mockReturnValue(false)
+    const router = await openApp('/', undefined, BLENDING_FRAME)
+    const roles: unknown[] = []
+    document.addEventListener(
+      'focusin',
+      ({ target }) => roles.push((target as Element).parentElement?.getAttribute('role')),
+      { once: true },
+    )
+    await router.push('/anleitung#android')
+    await vi.waitUntil(() => document.activeElement?.textContent === 'Auf Android')
+    expect(roles).toEqual(['tabpanel'])
+  })
 
   it('is searched for a section only if the address names one, or Firefox would warn', async () => {
     const findById = vi.spyOn(document, 'getElementById')
@@ -410,6 +461,26 @@ describe('a page to which people come back', () => {
     await travel(1)
     expect(router.currentRoute.value.path).toBe('/kb')
     expect(document.activeElement?.textContent).toBe('Themen')
+  })
+
+  it('has the section of its Tabs open that people have chosen, with the focus on the link in it', async () => {
+    await openApp('/anleitung')
+    await followLink(find('#android-tab'))
+    await followLink(find('#android a'))
+    await travel(-1)
+    expect(find('#mac').hasAttribute('hidden')).toBe(true)
+    expect(document.activeElement).toBe(find('#android a'))
+  })
+
+  it('stands where people have left it, and not where they have chosen one of its Tabs', async () => {
+    const router = await openApp('/anleitung')
+    vi.stubGlobal('scrollY', 700)
+    await followLink(find('#android-tab'))
+    vi.stubGlobal('scrollY', 900)
+    await router.push('/')
+    await flushPromises()
+    await travel(-1)
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ left: 0, top: 900, behavior: 'instant' })
   })
 
   it('is left alone when the app opens it once more, such as to show new data', async () => {

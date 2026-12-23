@@ -4,7 +4,7 @@
  *
  * @module
  */
-import { getCurrentInstance, onMounted } from 'vue'
+import { getCurrentInstance, nextTick, onMounted } from 'vue'
 import { useRoutedApp, type AppRoute, type AppRouter } from '../shared/app-router.ts'
 import { readSectionId } from '../shared/page-address.ts'
 import { closeMenus, focusPlace, restorePage, type LeftPage } from './left-page.ts'
@@ -37,7 +37,7 @@ function leadsToOtherPage(to: AppRoute, from: AppRoute): boolean {
  * @param focusedBefore - Element that had the focus when the page changed.
  * @returns Whether nobody needs the focus where it is.
  */
-function isFocusFree(focusedBefore: Element | null): boolean {
+export function isFocusFree(focusedBefore: Element | null): boolean {
   const focused = document.activeElement
   if (focused === document.body) return true
   return focused === focusedBefore && !focused?.matches('input, select, textarea')
@@ -46,13 +46,18 @@ function isFocusFree(focusedBefore: Element | null): boolean {
 /**
  * Shows a new page as if the browser had loaded it: with closed menus, and with the focus on its title.
  *
- * @param title - Title of the page.
+ * @param title - Title of the page, if it has one.
  * @param hash - Section of the page to which the address leads, if it leads to one.
  * @param focusedBefore - Element that had the focus when the page changed.
  */
-function beginPage(title: HTMLElement, hash: string, focusedBefore: Element | null): void {
+export function beginPage(
+  title: HTMLElement | null,
+  hash: string,
+  focusedBefore: Element | null,
+): void {
   closeMenus()
-  if (isFocusFree(focusedBefore)) focusText(findSectionTitle(readSectionId(hash)) ?? title)
+  const beginning = findSectionTitle(readSectionId(hash)) ?? title
+  if (beginning && isFocusFree(focusedBefore)) focusText(beginning)
 }
 
 /**
@@ -90,8 +95,8 @@ function followPages(router: AppRouter, signal: AbortSignal): void {
   let titleWatch: MutationObserver | undefined
 
   /**
-   * Shows the page to which people have come: another one as soon as it has its title, and another place
-   * of the same page before the browser draws it.
+   * Shows the page to which people have come: another one as soon as it has its title and its components
+   * are ready, and another place of the same page before the browser draws it.
    *
    * @param to - Page that the router has opened.
    * @param from - Page that it has left.
@@ -105,7 +110,7 @@ function followPages(router: AppRouter, signal: AbortSignal): void {
       titleWatch?.disconnect()
       titleWatch = watchPageTitle((title) => {
         if (hasReturned) returnToPage(leftPage, focusedBefore)
-        else beginPage(title, to.hash, focusedBefore)
+        else void nextTick(() => beginPage(title, to.hash, focusedBefore))
       })
     } else if (hasReturned && leftPage) {
       requestAnimationFrame(() => returnToPage(leftPage, focusedBefore))

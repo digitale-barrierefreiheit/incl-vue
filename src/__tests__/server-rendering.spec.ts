@@ -67,7 +67,7 @@ const PAGE = `
   </div>`
 
 /**
- * Page with everything that leads through an app, and with what unfolds.
+ * Page with everything that leads through an app, and with what shows only a part of its content.
  */
 const GUIDE = `
   <div>
@@ -100,6 +100,12 @@ const GUIDE = `
         <DbfDisclosure title="Wer darf mitmachen?" :open="true">Alle.</DbfDisclosure>
       </DbfAccordion>
       <DbfDisclosure title="Was ist Kontrast?">Der Unterschied der Helligkeit.</DbfDisclosure>
+      <DbfTabs label="Dein Gerät" :heading-level="3">
+        <DbfTab v-for="device in ['Mac', 'iPad']" :id="device" :key="device" :label="device" :title="device">
+          Öffne die Einstellungen.
+        </DbfTab>
+      </DbfTabs>
+      <DbfPagination label="Seiten" :page="2" :pages="9" :to="(page) => '/ratgeber?seite=' + page" />
     </main>
   </div>`
 
@@ -152,7 +158,7 @@ describe('a page from the server', () => {
     const { container } = await openPage(GUIDE)
     expect(
       [...container.querySelectorAll('[aria-current]')].map((element) => element.textContent),
-    ).toEqual(['Ratgeber', 'Farben', 'Sehen', 'farben'])
+    ).toEqual(['Ratgeber', 'Farben', 'Sehen', 'farben', 'Seite 2'])
     expect(
       [...container.querySelectorAll('details[open] > summary')].map((title) => title.textContent),
     ).toEqual(['Sehen', 'Wer darf mitmachen?'])

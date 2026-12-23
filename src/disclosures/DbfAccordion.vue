@@ -4,8 +4,9 @@
  * questions. At most one area is open, unless the app allows several.
  */
 import { computed, useId } from 'vue'
+import type { SectionHeadingLevel } from '../shared/heading.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
-import { shareAccordionSections, type SectionHeadingLevel } from './accordion-sections.ts'
+import { shareAccordionSections } from './accordion-sections.ts'
 
 const {
   headingLevel,

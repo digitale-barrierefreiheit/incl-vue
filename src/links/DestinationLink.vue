@@ -5,6 +5,7 @@
  */
 import { computed, inject } from 'vue'
 import { ownsHash, useRoutedApp } from '../shared/app-router.ts'
+import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { FileDetails } from './FileDetails.ts'
 import { LINK_COMPONENT } from './link-component.ts'
 import type { LinkedFile } from './linked-file.ts'
@@ -16,20 +17,22 @@ const {
   file,
   hreflang,
   signInRequired = false,
-} = defineProps<{
-  /** Path or address that the link leads to. */
-  to: string
-  /** File that the link leads to, if it leads to one. */
-  file?: LinkedFile
-  /** Language of the destination if it differs from that of the page. */
-  hreflang?: string
-  /**
-   * Whether people sign in before they reach the destination.
-   *
-   * @default false
-   */
-  signInRequired?: boolean
-}>()
+} = defineProps<
+  ElementAttributes & {
+    /** Path or address that the link leads to. */
+    to: string
+    /** File that the link leads to, if it leads to one. */
+    file?: LinkedFile
+    /** Language of the destination if it differs from that of the page. */
+    hreflang?: string
+    /**
+     * Whether people sign in before they reach the destination.
+     *
+     * @default false
+     */
+    signInRequired?: boolean
+  }
+>()
 
 defineSlots<{
   /** Words of the link. */

@@ -44,8 +44,12 @@ export interface AppRouter {
     history?: {
       /** Beginning of every address of the app. */
       base: string
+      /** Address at which the app stands, without its beginning. */
+      location: string
       /** Calls a function whenever the browser itself has opened another entry of the history. */
       listen: (callback: HistoryListener) => () => void
+      /** Gives the current entry another address, without opening a page. */
+      replace: (location: string) => void
     }
   }
   /** Calls a function whenever the router has opened a page, or has failed to do so. */
