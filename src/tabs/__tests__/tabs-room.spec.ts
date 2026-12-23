@@ -38,7 +38,7 @@ const PAGE = `
 const hasTabs = ref(true)
 
 /**
- * Section that the app knows as the chosen one.
+ * Section that the app knows as the open one.
  */
 const device = ref<string>()
 
@@ -296,6 +296,21 @@ describe('the section that is open when there is room for tabs again', () => {
     await scrollUntil('.below', -500)
     await changeWidth(true)
     expect(listOpenSections()).toEqual(['android'])
+  })
+})
+
+describe('the section that the app knows while the names are links', () => {
+  useColumn(true)
+  useDrawnPage()
+
+  it('is the last open one, whatever people read, until there is room for tabs again', async () => {
+    await openPage()
+    await choose('Android')
+    await changeWidth(false)
+    await scrollUntil('#windows h3', 30)
+    expect(device.value).toBe('android')
+    await changeWidth(true)
+    expect(device.value).toBe('windows')
   })
 })
 

@@ -24,7 +24,9 @@ const { label, headingLevel } = defineProps<
 >()
 
 /**
- * Id of the chosen section.
+ * Id of the open section, also before anyone has chosen one. Leave it empty at first, because a section that
+ * an app names there shows only after the scripts have arrived. Where all sections stand below one another, it
+ * keeps the last one that was open.
  */
 const selected = defineModel<string>()
 
