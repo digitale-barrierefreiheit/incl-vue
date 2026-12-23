@@ -3,7 +3,6 @@
  * Switch: turns a setting on or off, which applies at once and without a button that saves it. It
  * always stands in a switch group.
  */
-import { revealNotices } from '../notices/notice-reveal.ts'
 import { useControlIds } from '../shared/control-ids.ts'
 import { warnWhen } from '../shared/developer-warnings.ts'
 import type { ControlAttributes } from '../shared/native-attributes.ts'
@@ -59,8 +58,6 @@ defineSlots<{
  * Ids of the input and its hint.
  */
 const { controlId, hintId } = useControlIds(() => id)
-
-revealNotices()
 
 warnWhen(() => disabled && !hint, 'A disabled switch needs a `hint` that says why.')
 </script>

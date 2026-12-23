@@ -87,13 +87,14 @@ src/
   choices/           Checkboxes, radio buttons, toggle buttons, segmented buttons and switches, with
                      their groups
   fields/            Text field, text area and dropdown
-  notices/           Notices and the error summary
+  notices/           Notices, how they come into view and give the focus back, and the error summary
   shared/            What several of these domains need, such as ids, hints, error messages and the
                      router of the app
   __tests__/         Tests of the library as a whole: the contract with the manual, the plugin, the
                      HTML from the server and the README; also what all tests share
 tests/
-  app/               Nuxt app that uses the built library like any other app
+  app/               Nuxt app that uses the built library like any other app, with a server that
+                     answers its form
   e2e/               End-to-end tests of that app
 lint/                ESLint rules of this project about comments
 ```
@@ -121,7 +122,9 @@ Good examples: `src/links/DbfLinkList.vue` (the simplest one), `src/fields/DbfTe
 - The browser never checks an answer itself, because it would do so in its own words and often before anyone has made a mistake: never `required`, `pattern`, `minlength`, `maxlength` or the types `email`, `url` and `number`. The form checks the answers and says what is wrong through `error` and `DbfErrorSummary`.
 - Never `placeholder`, which disappears while people type, and never `target`: every link opens in the same tab.
 - Whatever is not available says why.
-- The focus only moves where people expect it, such as to the error summary after they have sent a form, or to the title of a page that they have opened. Nothing closes by itself, except the open section of an accordion when people open another one, and nothing flashes.
+- The focus only moves where people expect it, such as to the error summary after they have sent a form, to the title of a page that they have opened, or, when a notice closes with the focus in it, back to the button or field that they used before.
+- The page only scrolls by itself after an action of people, such as to the notice that tells its result, and no longer once they have gone on.
+- Nothing closes by itself, except the open section of an accordion when people open another one, and nothing flashes.
 - Automated tests find only part of all barriers. After a visible change, look at the test app: with the keyboard alone, 320 CSS pixels wide, with 200 % text, in light and dark mode, in a contrast theme and without JavaScript. Tell the requester which checks with screen readers are still open.
 
 ## Test-driven development

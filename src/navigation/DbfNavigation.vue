@@ -9,7 +9,7 @@ import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { useSlotNodes } from '../shared/use-slot-nodes.ts'
 import DbfNavigationGroup from './DbfNavigationGroup.vue'
 import DbfNavigationList from './DbfNavigationList.vue'
-import { useEntryInView } from './entry-in-view.ts'
+import { showFocusedEntry, useEntryInView } from './entry-in-view.ts'
 import { listLinks } from './links-in-slot.ts'
 import { useCurrentLink } from './navigation-links.ts'
 import NavigationMenu from './NavigationMenu.vue'
@@ -96,6 +96,7 @@ warnWhen(
     class="navigation"
     :class="{ 'navigation-row': row, 'navigation-secondary': secondary }"
     :aria-label="label"
+    @focusin="showFocusedEntry"
   >
     <NavigationMenu v-if="menuTitle" :title="menuTitle"><slot /></NavigationMenu>
     <slot v-else />

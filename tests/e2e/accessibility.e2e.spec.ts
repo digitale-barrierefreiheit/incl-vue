@@ -6,7 +6,7 @@
  */
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
-import { PATHS, test } from './pages.ts'
+import { openPage, PATHS, test } from './pages.ts'
 
 /**
  * Rules for the levels A, AA and AAA in all versions of the WCAG.
@@ -35,9 +35,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       })
     }
 
-    test('/actions breaks no rule while an error shows', async ({ page }) => {
-      await page.goto('/actions')
-      await page.getByRole('button', { name: 'Senden', exact: true }).click()
+    test('/application breaks no rule while an error shows', async ({ page }) => {
+      await openPage(page, '/application')
+      await page.getByRole('button', { name: 'Antrag absenden' }).click()
       await expect(page.getByRole('alert')).toContainText('Der Antrag wurde nicht gesendet.')
       expect(await findProblems(page)).toEqual([])
     })

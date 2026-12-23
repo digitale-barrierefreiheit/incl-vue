@@ -1,12 +1,15 @@
 <script setup lang="ts">
 /**
  * Notice: tells people what they need to know now, such as the result of an action. Its type shows in
- * color, symbol and word. It never closes by itself, because people read at their own pace.
+ * color, symbol and word. After an action it comes into view by itself. It never closes by itself,
+ * because people read at their own pace; when it closes, it gives the focus back.
  */
-import { computed, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { warnWhen } from '../shared/developer-warnings.ts'
 import type { HeadingLevel } from '../shared/heading.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { Paragraphs } from '../shared/Paragraphs.ts'
+import { useFocusReturn } from './focus-return.ts'
 import { LiveRegion, type Liveness } from './LiveRegion.ts'
 import { useNoticeReveal } from './notice-reveal.ts'
 import { TYPE_LABELS, type NoticeType } from './notice-types.ts'
@@ -18,6 +21,7 @@ const {
   label,
   headingLevel,
   live = 'off',
+  unprompted = false,
 } = defineProps<
   ElementAttributes & {
     /** What the notice is about. */
@@ -35,6 +39,13 @@ const {
      * @default 'off'
      */
     live?: Liveness
+    /**
+     * Whether the notice appears by itself, for example because the connection is lost, and not
+     * because people have done something. The page then stays where it is.
+     *
+     * @default false
+     */
+    unprompted?: boolean
   }
 >()
 
@@ -60,16 +71,44 @@ const typeLabel = computed(() => label ?? TYPE_LABELS[type])
  */
 const notice = useTemplateRef<HTMLElement>('notice')
 
-useNoticeReveal(open, notice)
+/**
+ * Whether the notice has opened while it was on the page.
+ */
+const hasOpened = ref(false)
+
+watch(open, (isOpen) => {
+  hasOpened.value ||= isOpen
+})
+
+useFocusReturn(notice, open)
+
+useNoticeReveal({
+  element: notice,
+  isOpen: open,
+  title: () => title,
+  isLive: () => live !== 'off',
+  isUnprompted: () => unprompted,
+})
+
+warnWhen(
+  () => hasOpened.value && live === 'off',
+  'A notice that opens needs `live`, so that screen readers read it out.',
+)
 </script>
 
 <template>
   <LiveRegion :live>
     <div v-if="open" ref="notice" class="notice" :class="`notice-${type}`">
-      <NoticeHeading v-if="title && headingLevel" :label="typeLabel" :title :heading-level />
+      <NoticeHeading
+        v-if="title && headingLevel"
+        :key="title"
+        :label="typeLabel"
+        :title
+        :heading-level
+      />
       <template v-else>
         <p class="notice-label">{{ typeLabel }}</p>
-        <p v-if="title" class="notice-title">{{ title }}</p>
+        <p v-if="title" :key="title" class="notice-title">{{ title }}</p>
       </template>
       <Paragraphs><slot /></Paragraphs>
       <div v-if="slots.actions" class="actions"><slot name="actions" /></div>

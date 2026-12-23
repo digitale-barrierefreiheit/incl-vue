@@ -67,8 +67,8 @@ async function saveCaptions(): Promise<void> {
   <div class="actions">
     <DbfToggleButton v-model="isBold">Fett</DbfToggleButton>
     <DbfToggleButton icon="captions" disabled hint-id="captions-hint">Untertitel</DbfToggleButton>
+    <p id="captions-hint">Für dieses Video gibt es keine Untertitel.</p>
   </div>
-  <p id="captions-hint">Für dieses Video gibt es keine Untertitel.</p>
   <div class="actions">
     <DbfToggleButton disabled hint="Überschriften sind immer fett.">Überschrift</DbfToggleButton>
   </div>

@@ -123,18 +123,18 @@ describe('DbfSwitch', () => {
     expect(region.text()).toBe('')
   })
 
-  it('brings the notice into view as it opens', async () => {
+  it('comes into view together with its notice', async () => {
     const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
     const captionsNotSaved = ref(false)
     const example = mountExample(CAPTIONS, { showsCaptions: ref(false), captionsNotSaved })
+    await example.get('label').trigger('click')
     captionsNotSaved.value = true
     await nextTick()
     expect(example.get('[role="alert"]').text()).toContain('Untertitel sind weiterhin aus.')
-    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' })
-    expect(scrollIntoView.mock.contexts).toEqual([example.get('.notice').element])
-    captionsNotSaved.value = false
-    await nextTick()
-    expect(scrollIntoView).toHaveBeenCalledOnce()
+    expect(scrollIntoView.mock.contexts).toEqual([
+      example.get('input').element,
+      example.get('.notice').element,
+    ])
   })
 
   it('warns if it is disabled without a hint', () => {

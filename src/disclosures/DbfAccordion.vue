@@ -4,9 +4,8 @@
  * questions. At most one area is open, unless the app allows several.
  */
 import { computed, useId } from 'vue'
-import type { HeadingLevel } from '../shared/heading.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
-import { shareAccordionSections } from './accordion-sections.ts'
+import { shareAccordionSections, type SectionHeadingLevel } from './accordion-sections.ts'
 
 const {
   headingLevel,
@@ -15,7 +14,7 @@ const {
 } = defineProps<
   ElementAttributes & {
     /** Level of the headings in the titles, one below the heading above the accordion. */
-    headingLevel: HeadingLevel
+    headingLevel: SectionHeadingLevel
     /**
      * Whether several areas may be open at the same time.
      *

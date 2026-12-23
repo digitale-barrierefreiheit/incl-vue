@@ -4,12 +4,17 @@
  * @module
  */
 import { expect, type Locator, type Page } from '@playwright/test'
-import { openByApp, openPage, test, waitForApp } from './pages.ts'
+import { openByApp, openPage, test, waitForApp, waitForDrawing } from './pages.ts'
 
 /**
  * Window of a phone.
  */
 const PHONE = { width: 360, height: 640 }
+
+/**
+ * Width of the ring around whatever has the focus, in pixels.
+ */
+const FOCUS_RING = 6
 
 /**
  * Finds a navigation.
@@ -54,6 +59,23 @@ async function expectScroll(page: Page, top: number): Promise<void> {
       message: `scrolled to ${top}`,
     })
     .toBeLessThanOrEqual(1)
+}
+
+/**
+ * Measures how much of the entry with the focus and of its ring is out of sight, at an edge of its column
+ * or of the window.
+ *
+ * @param page - Page of the test app.
+ * @returns The height of the hidden part in pixels, at most zero if all of it is in view.
+ */
+function measureHiddenPart(page: Page): Promise<number> {
+  return page.evaluate((ring) => {
+    const entry = document.activeElement!.getBoundingClientRect()
+    const column = document.activeElement!.closest('nav')!.getBoundingClientRect()
+    const start = Math.max(column.top, 0)
+    const end = Math.min(column.bottom, window.innerHeight)
+    return Math.max(start - (entry.top - ring), entry.bottom + ring - end)
+  }, FOCUS_RING)
 }
 
 test('the skip link leads past the navigation to the content', async ({ page }) => {
@@ -102,17 +124,62 @@ test.describe('in a wide window', () => {
   })
 
   test('a column shows its current entry, wherever that stands in it', async ({ page }) => {
-    await openPage(page, '/guide/zahlen')
     const column = findNavigation(page, 'Kapitel')
+    await openPage(page, '/guide/zahlen')
     await expect(column.getByRole('link', { name: 'Zahlen' })).toBeInViewport({ ratio: 1 })
+    await openPage(page, '/guide/bilder')
+    await expect(column.getByRole('link', { name: 'Bilder' })).toBeInViewport({ ratio: 1 })
     for (const [path, title] of [
       ['/guide/alternativtexte', 'Alternativtexte'],
       ['/guide/tabellen', 'Tabellen'],
+      ['/guide/bilder', 'Bilder'],
     ] as const) {
       await openByApp(page, path)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
       await expect(column.getByRole('link', { name: title })).toBeInViewport({ ratio: 1 })
+      expect(await measureScroll(page)).toBe(0)
     }
+  })
+
+  test('a column stays in its place when people open a page whose entry they see', async ({
+    page,
+  }) => {
+    await openPage(page, '/guide/bilder')
+    const column = findNavigation(page, 'Kapitel')
+    await column.evaluate((element) => element.scrollTo(0, element.scrollHeight))
+    const place = await column.evaluate((element) => element.scrollTop)
+    await column.getByRole('link', { name: 'Fremdwörter' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fremdwörter')
+    await expect(findMarked(column)).toHaveText('Fremdwörter')
+    await waitForDrawing(page)
+    expect(await column.evaluate((element) => element.scrollTop)).toBe(place)
+  })
+
+  test('a column has no more room than needed if all its entries fit', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1400 })
+    await openPage(page, '/guide/bilder')
+    const column = findNavigation(page, 'Kapitel')
+    const { bottom } = await column.evaluate((element) => element.getBoundingClientRect())
+    const lastEntry = await column.getByRole('link', { name: 'Bilder' }).boundingBox()
+    expect(bottom - (lastEntry!.y + lastEntry!.height)).toBeLessThan(20)
+  })
+
+  test('people can click an entry of which they see only a part', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 400 })
+    await openPage(page, '/guide/alternativtexte')
+    const column = findNavigation(page, 'Kapitel')
+    await column.getByText('Hören').click()
+    await page.evaluate(() => window.scrollTo(0, 400))
+    const { x, y } = await column
+      .getByRole('link', { name: 'Transkripte' })
+      .evaluate((entry, visiblePart) => {
+        const edge = entry.closest('nav')!.getBoundingClientRect().bottom
+        entry.closest('nav')!.scrollTop += entry.getBoundingClientRect().top - edge + visiblePart
+        const { left, top } = entry.getBoundingClientRect()
+        return { x: left + visiblePart, y: top + visiblePart / 2 }
+      }, 12)
+    await page.mouse.click(x, y)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Transkripte')
   })
 
   test('a column stands again where people have left it', async ({ page }) => {
@@ -129,6 +196,33 @@ test.describe('in a wide window', () => {
     expect(await column.evaluate((element) => element.scrollTop)).toBe(60)
   })
 })
+
+for (const height of [400, 500, 640]) {
+  test.describe(`in a wide window that is ${height} pixels high`, () => {
+    test.use({ viewport: { width: 1280, height } })
+
+    test('the Tab key shows every entry of a column as a whole', async ({ page }) => {
+      await openPage(page, '/guide/bilder')
+      const column = findNavigation(page, 'Kapitel')
+      await column.getByText('Hören').click()
+      const entries = column.locator('a, summary').filter({ visible: true })
+      const last = (await entries.count()) - 1
+      await entries.first().focus()
+      for (const [key, end] of [
+        ['Tab', entries.last()],
+        ['Shift+Tab', entries.first()],
+      ] as const) {
+        for (let step = 0; step < last; step += 1) {
+          await page.keyboard.press(key)
+          await waitForDrawing(page)
+          const words = await page.locator(':focus').textContent()
+          expect(await measureHiddenPart(page), `${key}: ${words}`).toBeLessThanOrEqual(1)
+        }
+        await expect(end).toBeFocused()
+      }
+    })
+  })
+}
 
 test.describe('in a narrow window', () => {
   test.use({ viewport: PHONE })

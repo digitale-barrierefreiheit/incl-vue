@@ -17,11 +17,6 @@ import { readSpecifications } from './manual.ts'
 const NATIVE_PROPS = ['id', 'ariaDescribedby']
 
 /**
- * What the manual explains in its text, but does not declare in its sample.
- */
-const UNDECLARED: Record<string, string[]> = { DbfCardList: ['slot default'] }
-
-/**
  * Interfaces that the manual declares, by the name of their component.
  */
 const specifications = readSpecifications()
@@ -119,7 +114,7 @@ describe('the interface in the manual', () => {
       const specification = checker.getComponentMeta(specificationPath)
       const offered = describeInterface(component, specification)
       const specified = describeInterface(specification, specification)
-      expect(offered.toSorted()).toEqual([...specified, ...(UNDECLARED[name] ?? [])].toSorted())
+      expect(offered.toSorted()).toEqual(specified.toSorted())
     })
   })
 })

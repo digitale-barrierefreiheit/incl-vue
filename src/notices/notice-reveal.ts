@@ -1,34 +1,52 @@
 /**
- * Lets notices scroll into view where people would otherwise miss them, such as below a switch at the
- * lower edge of the window.
+ * Brings notices into view that people would otherwise miss, because they appear outside of the window.
  *
  * @module
  */
-import { inject, provide, watch, type InjectionKey, type Ref } from 'vue'
+import { watch, type Ref } from 'vue'
+import { bringIntoView } from './bring-into-view.ts'
+import { useLastAction } from './last-action.ts'
 
 /**
- * Key under which a component asks the notices inside it to scroll into view.
+ * What decides whether a notice comes into view.
  */
-const REVEALS_NOTICES: InjectionKey<boolean> = Symbol('reveals notices')
-
-/**
- * Asks the notices inside the component that is being set up to scroll into view as they open.
- */
-export function revealNotices(): void {
-  provide(REVEALS_NOTICES, true)
+export interface RevealedNotice {
+  /** Element of the notice, as long as it is open. */
+  element: Readonly<Ref<HTMLElement | null>>
+  /** Whether the notice is open. */
+  isOpen: Ref<boolean>
+  /** Title of the notice. Another one tells how the next attempt has ended. */
+  title: () => string | undefined
+  /** Whether screen readers read out what is new in the notice. */
+  isLive: () => boolean
+  /** Whether the notice appears by itself, and not because people have done something. */
+  isUnprompted: () => boolean
 }
 
 /**
- * Scrolls the notice that is being set up into view as it opens, if a component around it asks for
- * it and as far as the notice is not in the window yet.
+ * Brings the notice that is being set up into view as it opens or gets another title, together with the
+ * button or field with which people have started the action that it is about. The page stays where it is
+ * if they have done nothing or have gone on since. It also stays if the notice appears by itself, or if
+ * nobody has to be told about its title, unless people have pressed a button in this very notice.
  *
- * @param isOpen - Whether the notice is open.
- * @param notice - Element of the notice, as long as it is open.
+ * @param notice - What decides whether the notice comes into view.
  */
-export function useNoticeReveal(
-  isOpen: Ref<boolean>,
-  notice: Readonly<Ref<HTMLElement | null>>,
-): void {
-  if (!inject(REVEALS_NOTICES, false)) return
-  watch(isOpen, () => notice.value?.scrollIntoView({ block: 'nearest' }), { flush: 'post' })
+export function useNoticeReveal(notice: RevealedNotice): void {
+  const { element, isOpen, title, isLive, isUnprompted } = notice
+  const { findTrigger } = useLastAction()
+
+  watch(
+    [isOpen, title],
+    (_now, [wasOpen]) => {
+      const trigger = findTrigger()
+      if (!element.value || !trigger) return
+      const isNews = !wasOpen || isLive()
+      const isOwnTrigger = element.value.contains(trigger)
+      if (!isOwnTrigger && (isUnprompted() || !isNews)) return
+      const isHigherThanWindow = element.value.offsetHeight > window.innerHeight
+      bringIntoView(trigger)
+      bringIntoView(element.value, isHigherThanWindow ? 'start' : 'nearest')
+    },
+    { flush: 'post' },
+  )
 }

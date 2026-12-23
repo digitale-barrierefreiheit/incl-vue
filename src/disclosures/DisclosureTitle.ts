@@ -4,8 +4,8 @@
  * @module
  */
 import { h, type FunctionalComponent } from 'vue'
-import type { HeadingLevel } from '../shared/heading.ts'
 import { TrimmedWords } from '../shared/TrimmedWords.ts'
+import type { SectionHeadingLevel } from './accordion-sections.ts'
 
 /**
  * Shows the words of a title, as a heading if the disclosure is a section of an accordion.
@@ -18,7 +18,7 @@ import { TrimmedWords } from '../shared/TrimmedWords.ts'
  */
 export const DisclosureTitle: FunctionalComponent<{
   /** Level of the heading, or none for a disclosure on its own. */
-  headingLevel?: HeadingLevel
+  headingLevel?: SectionHeadingLevel
 }> = ({ headingLevel }, { slots }) => {
   const words = h(TrimmedWords, null, slots)
   return headingLevel ? h(`h${headingLevel}`, words) : words

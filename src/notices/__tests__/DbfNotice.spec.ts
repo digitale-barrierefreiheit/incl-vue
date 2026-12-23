@@ -3,9 +3,10 @@
  *
  * @module
  */
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { nextTick, ref } from 'vue'
 import { canonicalize, mountExample, renderExample } from '../../__tests__/examples.ts'
+import { expectWarning } from '../../__tests__/warnings.ts'
 
 describe('DbfNotice', () => {
   it('names its type, its title and its text, with actions below', () => {
@@ -90,15 +91,34 @@ describe('DbfNotice', () => {
     expect(region.element.childElementCount).toBe(0)
   })
 
-  it('leaves the page alone as it opens', async () => {
-    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
+  it.each([
+    ['title', '', '.notice-title'],
+    ['heading', ':heading-level="2"', 'h2'],
+  ])(
+    'puts new words into a new %s, which tells screen readers about them',
+    async (_part, attributes, selector) => {
+      const title = ref('Der Antrag wurde nicht gesendet.')
+      const example = mountExample(
+        `<DbfNotice type="error" live="assertive" :title="title" ${attributes}>Text</DbfNotice>`,
+        { title },
+      )
+      const before = example.get(selector).element
+      title.value = 'Der Antrag wurde wieder nicht gesendet (Versuch 2).'
+      await nextTick()
+      expect(example.get(selector).element).not.toBe(before)
+      expect(example.get(selector).text()).toContain(title.value)
+    },
+  )
+
+  it('warns if it opens without telling screen readers', async () => {
     const isOpen = ref(false)
-    mountExample('<DbfNotice v-model:open="isOpen" type="info" live="polite">Text</DbfNotice>', {
-      isOpen,
-    })
+    mountExample('<DbfNotice v-model:open="isOpen" type="info">Text</DbfNotice>', { isOpen })
+    expect(console.warn).not.toHaveBeenCalled()
     isOpen.value = true
     await nextTick()
-    expect(scrollIntoView).not.toHaveBeenCalled()
+    expectWarning('`live`')
+    isOpen.value = false
+    await nextTick()
   })
 
   it('passes attributes on to its outer element', () => {

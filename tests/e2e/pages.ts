@@ -11,6 +11,7 @@ import { test as base, expect, type Page } from '@playwright/test'
 export const PATHS = [
   '/',
   '/actions',
+  '/application',
   '/form',
   '/form?sent',
   '/guide',
