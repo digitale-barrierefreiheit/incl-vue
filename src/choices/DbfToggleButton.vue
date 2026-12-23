@@ -5,9 +5,11 @@
  */
 import { useControlIds } from '../shared/control-ids.ts'
 import { warnWhen } from '../shared/developer-warnings.ts'
+import { vEarlyChoices } from '../shared/early-choices.ts'
 import type { ControlAttributes } from '../shared/native-attributes.ts'
 import { referTo } from '../shared/references.ts'
 import { useCheckedModel } from './checked-values.ts'
+import { ChoiceLabel } from './ChoiceLabel.ts'
 import { switchOnEnter } from './enter-key.ts'
 
 defineOptions({ inheritAttrs: false })
@@ -84,7 +86,11 @@ warnWhen(
 </script>
 
 <template>
-  <label class="toggle-button" :class="{ 'toggle-button-without-check-mark': hideCheckMark }">
+  <label
+    v-early-choices
+    class="toggle-button"
+    :class="{ 'toggle-button-without-check-mark': hideCheckMark }"
+  >
     <input
       v-bind="$attrs"
       :id="controlId"
@@ -97,7 +103,7 @@ warnWhen(
       @keydown="switchOnEnter"
     />
     <span v-if="icon" :class="`icon icon-${icon}`" aria-hidden="true"></span>
-    <span :class="{ 'visually-hidden': hideLabel }"><slot /></span>
+    <ChoiceLabel :visually-hidden="hideLabel"><slot /></ChoiceLabel>
   </label>
   <p v-if="hint" :id="ownHintId">{{ hint }}</p>
 </template>

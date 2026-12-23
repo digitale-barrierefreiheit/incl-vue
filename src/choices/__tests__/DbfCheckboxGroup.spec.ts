@@ -44,7 +44,7 @@ describe('DbfCheckboxGroup', () => {
                 value="barriere"
                 aria-invalid="true"
                 aria-describedby="anliegen-error">
-              <span>Ich habe eine Barriere gefunden</span>
+              Ich habe eine Barriere gefunden
             </label>
             <label class="field-choice">
               <input
@@ -54,7 +54,7 @@ describe('DbfCheckboxGroup', () => {
                 value="andere-form"
                 aria-invalid="true"
                 aria-describedby="anliegen-error andere-form-hint">
-              <span> Ich brauche einen Inhalt in einer anderen Form </span>
+              Ich brauche einen Inhalt in einer anderen Form
             </label>
             <p class="field-choice-hint" id="andere-form-hint" role="status">Zum Beispiel in Leichter Sprache.</p>
           </div>
@@ -122,7 +122,7 @@ describe('DbfCheckboxGroup', () => {
                 aria-required="true"
                 aria-invalid="true"
                 aria-describedby="gesundheit-hint gesundheit-error ja-hint">
-              <span> Ich willige ein </span>
+              Ich willige ein
             </label>
             <p class="field-choice-hint" id="ja-hint" role="status">Nur für die Beratung.</p>
           </div>
@@ -264,7 +264,7 @@ describe('DbfCheckboxGroup with toggle buttons', () => {
                 name="tage"
                 value="montag"
                 aria-invalid="false">
-              <span>Montag</span>
+              Montag
             </label>
             <label class="toggle-button">
               <input
@@ -273,7 +273,7 @@ describe('DbfCheckboxGroup with toggle buttons', () => {
                 name="tage"
                 value="mittwoch"
                 aria-invalid="false">
-              <span>Mittwoch</span>
+              Mittwoch
             </label>
           </div>
         </fieldset>`),

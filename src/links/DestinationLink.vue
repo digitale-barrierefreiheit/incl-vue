@@ -4,6 +4,7 @@
  * website or into an area that people sign in to.
  */
 import { computed, inject } from 'vue'
+import { ownsHash, useRoutedApp } from '../shared/app-router.ts'
 import { FileDetails } from './FileDetails.ts'
 import { LINK_COMPONENT } from './link-component.ts'
 import type { LinkedFile } from './linked-file.ts'
@@ -41,6 +42,18 @@ defineSlots<{
 const LinkComponent = inject(LINK_COMPONENT, PlainLink)
 
 /**
+ * Whether the router of the app needs the part of an address behind the `#` for itself.
+ */
+const isHashOwned = ownsHash(useRoutedApp().$router)
+
+/**
+ * Whether the browser opens the destination, and not the app: a file, or a section of the same page.
+ * Only the browser then also moves the place from which the Tab key goes on, and opens a closed area
+ * around the section.
+ */
+const opensInBrowser = computed(() => file !== undefined || (to.startsWith('#') && !isHashOwned))
+
+/**
  * Whether the destination belongs to another website.
  */
 const isExternal = computed(() => leadsToOtherWebsite(to))
@@ -65,7 +78,7 @@ const symbolMeanings = computed(() =>
 </script>
 
 <template>
-  <component :is="LinkComponent" :to :external="file !== undefined" :hreflang :class="classes">
+  <component :is="LinkComponent" :to :external="opensInBrowser" :hreflang :class="classes">
     <slot />
     <FileDetails v-if="file" :file />
     <span v-if="symbolMeanings" class="visually-hidden">{{ ` (${symbolMeanings})` }}</span>

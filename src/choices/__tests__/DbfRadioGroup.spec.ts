@@ -45,7 +45,7 @@ describe('DbfRadioGroup', () => {
           <div class="field-choices">
             <label class="field-choice">
               <input class="field-radio" type="radio" name="teilnahme" value="vor-ort">
-              <span>Vor Ort</span>
+              Vor Ort
             </label>
             <label class="field-choice">
               <input
@@ -54,7 +54,7 @@ describe('DbfRadioGroup', () => {
                 name="teilnahme"
                 value="video"
                 aria-describedby="video-hint">
-              <span> Per Videotelefonie </span>
+              Per Videotelefonie
             </label>
             <p class="field-choice-hint" id="video-hint">Nur Mitglieder dürfen bei dir zusehen.</p>
           </div>
@@ -89,12 +89,12 @@ describe('DbfRadioGroup', () => {
                 value="vorstand"
                 disabled
                 aria-describedby="vorstand-hint">
-              <span> Ja, mit einem Antrag an den Vorstand </span>
+              Ja, mit einem Antrag an den Vorstand
             </label>
             <p class="field-choice-hint" id="vorstand-hint">Die Frist ist vorbei.</p>
             <label class="field-choice">
               <input class="field-radio" type="radio" name="tagesordnung" value="nein">
-              <span>Nein</span>
+              Nein
             </label>
           </div>
         </fieldset>`),

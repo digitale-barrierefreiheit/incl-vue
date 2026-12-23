@@ -4,6 +4,7 @@
  * option that they have chosen.
  */
 import { computed } from 'vue'
+import { vEarlyChoices } from '../shared/early-choices.ts'
 import type { ControlAttributes } from '../shared/native-attributes.ts'
 import LabeledField from './LabeledField.vue'
 import type { DbfOption } from './option.ts'
@@ -83,7 +84,7 @@ const size = computed(
 <template>
   <LabeledField v-bind="$attrs" :label :hint :error :optional :setting :locked="disabled">
     <template #default="control">
-      <div class="field-dropdown">
+      <div v-early-choices class="field-dropdown">
         <select
           v-bind="control"
           v-model="value"

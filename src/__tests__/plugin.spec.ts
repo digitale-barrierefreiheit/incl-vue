@@ -12,7 +12,7 @@ describe('dbfComponents', () => {
   it('registers every public component by its name', () => {
     const app = createApp({}).use(dbfComponents)
     const names = Object.keys(publicComponents)
-    expect(names).toHaveLength(21)
+    expect(names).toHaveLength(29)
     names.forEach((name) => {
       expect(app.component(name)).toBe(publicComponents[name as keyof typeof publicComponents])
     })

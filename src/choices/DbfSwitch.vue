@@ -8,6 +8,7 @@ import { useControlIds } from '../shared/control-ids.ts'
 import { warnWhen } from '../shared/developer-warnings.ts'
 import type { ControlAttributes } from '../shared/native-attributes.ts'
 import { referTo } from '../shared/references.ts'
+import { ChoiceLabel } from './ChoiceLabel.ts'
 import { switchOnEnter } from './enter-key.ts'
 
 defineOptions({ inheritAttrs: false })
@@ -28,7 +29,7 @@ const {
     hint?: string
     /**
      * Whether a check mark shows, besides color and knob, that the setting is on. The same for all
-     * switches of a page.
+     * switches of a page. People who have set more contrast on their device always see it.
      *
      * @default false
      */
@@ -77,7 +78,7 @@ warnWhen(() => disabled && !hint, 'A disabled switch needs a `hint` that says wh
       :aria-describedby="referTo(ariaDescribedby, hint && hintId)"
       @keydown="switchOnEnter"
     />
-    <span><slot /></span>
+    <ChoiceLabel><slot /></ChoiceLabel>
   </label>
   <p v-if="hint" :id="hintId" class="field-choice-hint">{{ hint }}</p>
   <slot name="notice" />

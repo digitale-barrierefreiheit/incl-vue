@@ -4,8 +4,17 @@
  *
  * @module
  */
+import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import {
+  createMemoryHistory,
+  createRouter,
+  createWebHashHistory,
+  RouterLink,
+  type RouterHistory,
+} from 'vue-router'
 import { canonicalize, mountExample, renderExample } from '../../__tests__/examples.ts'
+import DbfLink from '../DbfLink.vue'
 
 /**
  * Renders a text with a link and tells what the link says about the text behind it.
@@ -15,6 +24,26 @@ import { canonicalize, mountExample, renderExample } from '../../__tests__/examp
  */
 function readFollower(text: string): string | undefined {
   return mountExample(text).get<HTMLAnchorElement>('a').element.dataset.followedBy
+}
+
+/**
+ * Tells who opens a destination in an app with Vue Router.
+ *
+ * @param to - Destination of the link.
+ * @param history - How the router writes the pages of the app into the address.
+ * @returns Whether the router opens it, and not the browser.
+ */
+function opensInRouter(to: string, history: RouterHistory): boolean {
+  const router = createRouter({
+    history,
+    routes: [{ path: '/:page(.*)', component: { render: () => null } }],
+  })
+  const link = mount(DbfLink, {
+    props: { to },
+    slots: { default: 'Mehr' },
+    global: { plugins: [router] },
+  })
+  return link.findComponent(RouterLink).exists()
 }
 
 describe('DbfLink', () => {
@@ -88,6 +117,15 @@ describe('DbfLink', () => {
         Die <abbr>WCAG</abbr> im Überblick
       </DbfLink>`).get('a')
     expect(link.element.textContent).toBe('Die WCAG im Überblick')
+  })
+
+  it('leaves the way to a section of the page to the browser, which also moves the focus there', () => {
+    expect(opensInRouter('#termine', createMemoryHistory())).toBe(false)
+    expect(opensInRouter('/verein#termine', createMemoryHistory())).toBe(true)
+  })
+
+  it('leaves the way to a section to a router that keeps the pages themselves behind the #', () => {
+    expect(opensInRouter('#termine', createWebHashHistory())).toBe(true)
   })
 
   it('passes attributes on to the link', () => {

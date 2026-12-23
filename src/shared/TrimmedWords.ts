@@ -1,11 +1,11 @@
 /**
- * Words of a link without the space around them: a space at their end would let the symbol behind
- * the last word move to the next line alone.
+ * Words of a link or a title without the space around them: a space at their end would let the symbol
+ * behind the last word move to the next line alone.
  *
  * @module
  */
 import { createTextVNode, type FunctionalComponent, type VNode } from 'vue'
-import { isText, listSlotNodes } from '../shared/slot-nodes.ts'
+import { isText, listSlotNodes } from './slot-nodes.ts'
 
 /**
  * Removes the space at the start of the first text and at the end of the last one.
@@ -26,8 +26,8 @@ function trimOuterText(node: VNode, position: number, nodes: VNode[]): VNode {
  *
  * @param _props - Takes none.
  * @param context - Context of the component.
- * @param context.slots - The words of the link, as its default slot.
+ * @param context.slots - The words, as its default slot.
  * @returns The nodes of the slot.
  */
-export const LinkWords: FunctionalComponent = (_props, { slots }) =>
+export const TrimmedWords: FunctionalComponent = (_props, { slots }) =>
   listSlotNodes(slots.default?.()).map(trimOuterText)

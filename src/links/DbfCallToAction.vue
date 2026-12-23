@@ -5,9 +5,9 @@
  */
 import { computed } from 'vue'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
+import { TrimmedWords } from '../shared/TrimmedWords.ts'
 import DestinationLink from './DestinationLink.vue'
 import type { LinkedFile } from './linked-file.ts'
-import { LinkWords } from './LinkWords.ts'
 
 const {
   to,
@@ -52,7 +52,7 @@ const classes = computed(() => ['call-to-action', { 'button-backward': direction
 <template>
   <DestinationLink :to :file :sign-in-required :class="classes">
     <span>
-      <LinkWords><slot /></LinkWords>
+      <TrimmedWords><slot /></TrimmedWords>
     </span>
   </DestinationLink>
 </template>

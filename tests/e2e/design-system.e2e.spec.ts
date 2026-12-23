@@ -8,7 +8,8 @@ import { expect } from '@playwright/test'
 import { PATHS, test } from './pages.ts'
 
 /**
- * Lists the classes in the content of the open page for which the style sheets have no rule. It runs in the browser.
+ * Lists the classes of the open page for which the style sheets have no rule, apart from those with which
+ * Vue Router marks its links. It runs in the browser.
  *
  * @returns Names of the unknown classes.
  */
@@ -18,10 +19,10 @@ function listUnknownClasses(): string[] {
     .map((rule) => rule.cssText)
     .join('\n')
   const known = new Set([...css.matchAll(/\.([a-z][\w-]*)/g)].map(([, name]) => name))
-  const used = [...document.querySelectorAll('main [class]')].flatMap(({ classList }) => [
+  const used = [...document.querySelectorAll('body [class]')].flatMap(({ classList }) => [
     ...classList,
   ])
-  return [...new Set(used)].filter((name) => !known.has(name))
+  return [...new Set(used)].filter((name) => !known.has(name) && !name.startsWith('router-link-'))
 }
 
 for (const path of PATHS) {

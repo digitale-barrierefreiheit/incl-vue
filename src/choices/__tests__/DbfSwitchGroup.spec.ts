@@ -29,7 +29,7 @@ describe('DbfSwitchGroup', () => {
           <div class="field-choices">
             <label class="switch">
               <input class="switch-control" type="checkbox" role="switch">
-              <span>Untertitel</span>
+              Untertitel
             </label>
             <label class="switch">
               <input
@@ -37,7 +37,7 @@ describe('DbfSwitchGroup', () => {
                 type="checkbox"
                 role="switch"
                 aria-describedby="audiodeskription-hint">
-              <span> Audiodeskription </span>
+              Audiodeskription
             </label>
             <p class="field-choice-hint" id="audiodeskription-hint">Eine Stimme beschreibt das Bild.</p>
           </div>

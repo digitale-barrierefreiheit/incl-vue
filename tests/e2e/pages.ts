@@ -3,12 +3,22 @@
  *
  * @module
  */
-import { test as base, expect } from '@playwright/test'
+import { test as base, expect, type Page } from '@playwright/test'
 
 /**
  * Paths of all pages of the test app; with `?sent` the form comes from the server with its errors.
  */
-export const PATHS = ['/', '/actions', '/form', '/form?sent', '/notifications', '/settings']
+export const PATHS = [
+  '/',
+  '/actions',
+  '/form',
+  '/form?sent',
+  '/guide',
+  '/guide/zahlen',
+  '/notifications',
+  '/questions',
+  '/settings',
+]
 
 /**
  * Test that fails if the page writes a warning or an error to the console, such as one about HTML
@@ -25,3 +35,98 @@ export const test = base.extend({
     expect(problems).toEqual([])
   },
 })
+
+/**
+ * Window of the test app, through which Nuxt lets tests reach the running app.
+ */
+interface AppWindow {
+  /** Finds the app. The function itself comes with the scripts of the page. */
+  useNuxtApp?(): RunningApp
+}
+
+/**
+ * App that runs in the browser.
+ */
+interface RunningApp {
+  /** Whether the scripts are still taking over the page from the server. */
+  isHydrating?: boolean
+  /** Router of the app. */
+  $router: AppRouter
+}
+
+/**
+ * Router of the app, as far as the tests use it.
+ */
+interface AppRouter {
+  /** Opens a page. */
+  push(path: string): Promise<unknown>
+}
+
+/**
+ * Waits until the scripts have arrived and the app has taken over the page from the server.
+ *
+ * @param page - Tab of the browser with the test app.
+ */
+export async function waitForApp(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => (window as unknown as AppWindow).useNuxtApp?.().isHydrating === false,
+  )
+}
+
+/**
+ * Opens a page and waits until its scripts have arrived, as people do who read before they click.
+ *
+ * @param page - Tab of the browser.
+ * @param path - Path of the page.
+ */
+export async function openPage(page: Page, path: string): Promise<void> {
+  await page.goto(path)
+  await waitForApp(page)
+}
+
+/**
+ * Waits until the browser has drawn what has just changed on the page.
+ *
+ * @param page - Tab of the browser with the test app.
+ */
+export async function waitForDrawing(page: Page): Promise<void> {
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve))),
+  )
+}
+
+/**
+ * Lets the app itself open a page, as after sending a form, so that nobody follows a link.
+ *
+ * @param page - Tab of the browser with the running app.
+ * @param path - Path of the page.
+ */
+export async function openByApp(page: Page, path: string): Promise<void> {
+  await page.evaluate(async (target) => {
+    await (window as unknown as AppWindow).useNuxtApp!().$router.push(target)
+  }, path)
+}
+
+/**
+ * Opens a page whose scripts take their time, as over a slow connection.
+ *
+ * @param page - Tab of the browser.
+ * @param path - Path of the page.
+ * @returns A function that lets the scripts arrive and waits until they have taken over the page.
+ */
+export async function openBeforeScripts(page: Page, path: string): Promise<() => Promise<void>> {
+  let deliverScripts: () => void = () => undefined
+  const areDelivered = new Promise<void>((resolve) => {
+    deliverScripts = resolve
+  })
+  await page.route('**/*.js', async (route) => {
+    await areDelivered
+    await route.continue()
+  })
+  await page.goto(path, { waitUntil: 'commit' })
+  await page.locator('footer').waitFor()
+  return async () => {
+    deliverScripts()
+    await waitForApp(page)
+  }
+}

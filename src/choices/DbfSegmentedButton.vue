@@ -5,6 +5,7 @@
  */
 import { computed, useId, watchPostEffect, type VNode } from 'vue'
 import { warnWhen } from '../shared/developer-warnings.ts'
+import { vEarlyChoices } from '../shared/early-choices.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { isPropMixed, readTextProp } from '../shared/node-props.ts'
 import { referTo } from '../shared/references.ts'
@@ -206,6 +207,7 @@ warnWhen(
 <template>
   <component
     :is="group ? 'div' : 'fieldset'"
+    v-early-choices
     v-bind="{ ...$attrs, ...fieldsetAttributes }"
     class="segmented-button"
     :class="{ 'segmented-button-without-check-mark': hideCheckMark }"

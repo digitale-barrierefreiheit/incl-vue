@@ -5,10 +5,8 @@
  * @module
  */
 import { describe, expect, it } from 'vitest'
-import { createSSRApp, type App } from 'vue'
-import { renderToString } from 'vue/server-renderer'
-import { dbfComponents } from '../plugin.ts'
-import { defineExample } from './examples.ts'
+import { openRouter } from './routers.ts'
+import { openServerPage, type ServerPage } from './server-pages.ts'
 
 /**
  * Form with an answer to every question.
@@ -39,7 +37,7 @@ const ANSWERED_FORM = `
   </form>`
 
 /**
- * Page with everything that does not belong to a form.
+ * Page with everything that belongs neither to a form nor to the way through an app.
  */
 const PAGE = `
   <div>
@@ -69,47 +67,77 @@ const PAGE = `
   </div>`
 
 /**
- * Creates an app that starts with the HTML of the server.
- *
- * @param template - Template of the page.
- * @returns The app, the same on the server and in the browser.
+ * Page with everything that leads through an app, and with what unfolds.
  */
-function createPage(template: string): App {
-  const states = [
-    { value: 'be', label: 'Berlin' },
-    { value: 'by', label: 'Bayern' },
-  ]
-  const file = { format: 'PDF', bytes: 145_000 }
-  return createSSRApp(defineExample(template, { states, file })).use(dbfComponents)
-}
+const GUIDE = `
+  <div>
+    <DbfSkipLink to="#inhalt" />
+    <DbfNavigation label="Bereiche" row menu-title="Menü">
+      <DbfNavigationList>
+        <DbfNavigationLink to="/ratgeber">Ratgeber</DbfNavigationLink>
+        <DbfNavigationLink to="/konto" sign-in-required>Konto</DbfNavigationLink>
+        <li><DbfCallToAction to="/antrag">Werde Mitglied</DbfCallToAction></li>
+      </DbfNavigationList>
+    </DbfNavigation>
+    <DbfBreadcrumbs :steps="[{ text: 'Startseite', to: '/' }]" current-page="Farben" />
+    <DbfNavigation label="Kapitel" menu-title="Kapitel">
+      <DbfNavigationGroup v-for="{ title, page } in chapters" :key="title" :title="title">
+        <DbfNavigationLink :to="'/ratgeber/' + page">{{ page }}</DbfNavigationLink>
+      </DbfNavigationGroup>
+    </DbfNavigation>
+    <main id="inhalt">
+      <DbfNavigation label="Auf dieser Seite" secondary>
+        <DbfNavigationList title="Auf dieser Seite">
+          <DbfNavigationLink to="#fragen">
+            Fragen
+            <template #children><DbfNavigationLink to="#dauer">Dauer</DbfNavigationLink></template>
+          </DbfNavigationLink>
+        </DbfNavigationList>
+      </DbfNavigation>
+      <h2 id="fragen">Fragen</h2>
+      <DbfAccordion :heading-level="3">
+        <DbfDisclosure id="dauer" title="Wie lange dauert es?">Eine Stunde.</DbfDisclosure>
+        <DbfDisclosure title="Wer darf mitmachen?" :open="true">Alle.</DbfDisclosure>
+      </DbfAccordion>
+      <DbfDisclosure title="Was ist Kontrast?">Der Unterschied der Helligkeit.</DbfDisclosure>
+    </main>
+  </div>`
 
 /**
- * Renders a page on the server and shows it in the browser before its scripts have loaded.
+ * Opens a page of an app with the HTML from the server, before its scripts have arrived.
  *
  * @param template - Template of the page.
- * @returns The element around the page.
+ * @returns The page.
  */
-async function openPage(template: string): Promise<HTMLElement> {
-  const container = document.createElement('div')
-  container.innerHTML = await renderToString(createPage(template))
-  return container
+async function openPage(template: string): Promise<ServerPage> {
+  const state = {
+    states: [
+      { value: 'be', label: 'Berlin' },
+      { value: 'by', label: 'Bayern' },
+    ],
+    file: { format: 'PDF', bytes: 145_000 },
+    chapters: [
+      { title: 'Sehen', page: 'farben' },
+      { title: 'Hören', page: 'untertitel' },
+    ],
+  }
+  return openServerPage(template, state, [await openRouter('/ratgeber/farben')])
 }
 
 describe('a page from the server', () => {
   it.each([
     ['a form', ANSWERED_FORM],
+    ['the way through an app', GUIDE],
     ['everything else', PAGE],
   ])('is the same in the browser: %s', async (_content, template) => {
-    const container = await openPage(template)
+    const { container, start } = await openPage(template)
     const elements = [...container.querySelectorAll('*')]
-    const app = createPage(template)
-    app.mount(container)
+    start()
     expect([...container.querySelectorAll('*')]).toEqual(elements)
-    app.unmount()
   })
 
   it('shows the answers before its scripts have loaded', async () => {
-    const container = await openPage(ANSWERED_FORM)
+    const { container } = await openPage(ANSWERED_FORM)
     expect(container.querySelector('input')?.value).toBe('Anna')
     expect(container.querySelector('textarea')?.value).toBe('Hallo')
     expect(container.querySelector('select')?.value).toBe('by')
@@ -118,5 +146,15 @@ describe('a page from the server', () => {
         (input) => input.closest('label')?.textContent,
       ),
     ).toEqual(['Per Videotelefonie', 'Telefon', 'Montag', 'Einverstanden'])
+  })
+
+  it('shows where people are before its scripts have loaded', async () => {
+    const { container } = await openPage(GUIDE)
+    expect(
+      [...container.querySelectorAll('[aria-current]')].map((element) => element.textContent),
+    ).toEqual(['Ratgeber', 'Farben', 'Sehen', 'farben'])
+    expect(
+      [...container.querySelectorAll('details[open] > summary')].map((title) => title.textContent),
+    ).toEqual(['Sehen', 'Wer darf mitmachen?'])
   })
 })

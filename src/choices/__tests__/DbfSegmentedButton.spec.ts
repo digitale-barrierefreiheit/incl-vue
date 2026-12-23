@@ -25,11 +25,11 @@ describe('DbfSegmentedButton', () => {
           <legend>Termine zeigen als</legend>
           <label class="segment">
             <input class="segment-control" type="radio" name="ansicht" value="liste">
-            <span>Liste</span>
+            Liste
           </label>
           <label class="segment">
             <input class="segment-control" type="radio" name="ansicht" value="kalender">
-            <span>Kalender</span>
+            Kalender
           </label>
         </fieldset>
         <div role="status" class="visually-hidden"></div>`),
@@ -97,7 +97,7 @@ describe('DbfSegmentedButton', () => {
           <legend>Zeitraum</legend>
           <label class="segment">
             <input class="segment-control" type="radio" name="zeitraum" value="woche">
-            <span>Woche</span>
+            Woche
           </label>
           <label class="segment">
             <input
@@ -107,7 +107,7 @@ describe('DbfSegmentedButton', () => {
               value="monat"
               disabled
               aria-describedby="monat-hint">
-            <span>Monat</span>
+            Monat
           </label>
         </fieldset>
         <div role="status"><p id="monat-hint">Die Termine werden noch geladen.</p></div>`),
@@ -212,12 +212,12 @@ describe('DbfSegmentedButton in a form', () => {
             <label class="segment">
               <input class="segment-control" type="radio" name="antwort" value="email">
               <span class="icon icon-mail" aria-hidden="true"></span>
-              <span>E-Mail</span>
+              E-Mail
             </label>
             <label class="segment">
               <input class="segment-control" type="radio" name="antwort" value="telefon">
               <span class="icon icon-phone" aria-hidden="true"></span>
-              <span>Telefon</span>
+              Telefon
             </label>
           </div>
           <div role="status" class="visually-hidden"></div>
@@ -314,5 +314,6 @@ describe('DbfSegmentedButton that is used in a wrong way', () => {
     expect(() => mountExample('<DbfSegment value="a">A</DbfSegment>')).toThrow(
       'a segment a `DbfSegmentedButton`',
     )
+    expectWarning('Invalid vnode type')
   })
 })

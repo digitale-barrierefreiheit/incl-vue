@@ -5,7 +5,7 @@
  * @module
  */
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { defineComponent, h, type Component } from 'vue'
+import { defineComponent, h, type Component, type Plugin } from 'vue'
 import { dbfComponents } from '../plugin.ts'
 
 /**
@@ -29,12 +29,17 @@ export function defineExample(template: string, state: ExampleState = {}): Compo
  *
  * @param template - Template of the example.
  * @param state - Values and functions that the template uses.
+ * @param plugins - Other plugins of the app, such as a router.
  * @returns The mounted example.
  */
-export function mountExample(template: string, state?: ExampleState): VueWrapper {
+export function mountExample(
+  template: string,
+  state?: ExampleState,
+  plugins: Plugin[] = [],
+): VueWrapper {
   return mount(() => h(defineExample(template, state)), {
     attachTo: document.body,
-    global: { plugins: [dbfComponents] },
+    global: { plugins: [dbfComponents, ...plugins] },
   })
 }
 
@@ -75,6 +80,20 @@ function listComments(element: Element): Node[] {
 }
 
 /**
+ * Removes the space around the words beside an input. Their label is a flex container, which shows
+ * none.
+ *
+ * @param container - Element around the HTML.
+ */
+function trimChoiceLabels(container: Element): void {
+  container.querySelectorAll('label > input').forEach(({ parentElement: label }) => {
+    label!.childNodes.forEach((node) => {
+      if (node instanceof Text) node.data = node.data.trim()
+    })
+  })
+}
+
+/**
  * Gives new ids to the elements that others refer to, in the order of the references, and removes
  * every other id.
  *
@@ -82,7 +101,7 @@ function listComments(element: Element): Node[] {
  */
 function unifyIds(container: Element): void {
   const newIds = new Map<string, string>()
-  for (const attribute of ['for', 'aria-describedby']) {
+  for (const attribute of ['for', 'aria-labelledby', 'aria-describedby']) {
     container.querySelectorAll(`[${attribute}]`).forEach((element) => {
       const ids = element.getAttribute(attribute)!.split(' ')
       ids.filter((id) => !newIds.has(id)).forEach((id) => newIds.set(id, `id-${newIds.size + 1}`))
@@ -98,7 +117,8 @@ function unifyIds(container: Element): void {
 /**
  * Writes HTML in one canonical form, so that two pieces with the same meaning look the same: without
  * comments, with sorted attributes and classes, with the same ids for the same references, without the
- * line breaks and indentation between elements, and with every other run of space as a single one.
+ * line breaks and indentation between elements or beside an input, and with every other run of space as
+ * a single one.
  *
  * @param html - HTML as rendered or as written in the manual.
  * @returns The canonical form of the HTML.
@@ -110,6 +130,7 @@ export function canonicalize(html: string): string {
     .replace(/>\s*\n\s*</g, '><')
     .replace(/[ \n]+/g, ' ')
   listComments(container).forEach((comment) => comment.parentNode?.removeChild(comment))
+  trimChoiceLabels(container)
   unifyIds(container)
   container.querySelectorAll('*').forEach((element) => {
     sortClasses(element)

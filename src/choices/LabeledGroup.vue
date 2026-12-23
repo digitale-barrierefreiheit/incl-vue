@@ -3,6 +3,7 @@
  * Frame of a group: its question or name, its hint and its error message in the order in which
  * people need them, and below them the choices of the slot.
  */
+import { vEarlyChoices } from '../shared/early-choices.ts'
 import FieldNotes from '../shared/FieldNotes.vue'
 import { LabelWords } from '../shared/LabelWords.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
@@ -42,7 +43,7 @@ defineSlots<{
 </script>
 
 <template>
-  <fieldset class="field-group">
+  <fieldset v-early-choices class="field-group">
     <legend class="field-legend"><LabelWords :words="legend" :optional /></legend>
     <FieldNotes :hint :hint-id :error :error-id />
     <slot />

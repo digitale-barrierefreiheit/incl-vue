@@ -9,10 +9,10 @@ import { afterEach, beforeEach, expect, vi } from 'vitest'
 
 /**
  * Stands in for scrolling, which jsdom does not know because it draws no page.
- *
- * @returns Nothing, as in a browser.
  */
-Element.prototype.scrollIntoView = () => undefined
+const scroll = (): void => undefined
+
+Object.assign(Element.prototype, { scrollIntoView: scroll, scrollBy: scroll, scrollTo: scroll })
 
 enableAutoUnmount(afterEach)
 

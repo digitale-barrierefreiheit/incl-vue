@@ -6,7 +6,7 @@
  */
 import { globSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { createChecker, type ComponentMeta, type PropertyMeta } from 'vue-component-meta'
 import * as publicComponents from '../components.ts'
 import { readSpecifications } from './manual.ts'
@@ -30,6 +30,11 @@ const specifications = readSpecifications()
  * Reads the interface of components from their scripts.
  */
 const checker = createChecker(resolve('tsconfig.json'))
+
+/**
+ * Time in milliseconds that the checker may take to read all types of the project, on a busy computer too.
+ */
+const READING_TIME = 60_000
 
 /**
  * Tells whether a prop comes from a native element, whose attributes the manual does not list.
@@ -94,6 +99,10 @@ function describeInterface(component: ComponentMeta, specification: ComponentMet
 }
 
 describe('the interface in the manual', () => {
+  beforeAll(() => {
+    checker.getComponentMeta(resolve('src/actions/DbfButton.vue'))
+  }, READING_TIME)
+
   it('exists for every component of the library', () => {
     const unspecified = Object.keys(publicComponents).filter((name) => !specifications.has(name))
     expect(unspecified).toEqual([])

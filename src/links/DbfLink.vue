@@ -4,10 +4,10 @@
  * so before the click. Every link opens in the same tab.
  */
 import type { ElementAttributes } from '../shared/native-attributes.ts'
+import { TrimmedWords } from '../shared/TrimmedWords.ts'
 import DestinationLink from './DestinationLink.vue'
 import { vFollowingText } from './following-text.ts'
 import type { LinkedFile } from './linked-file.ts'
-import { LinkWords } from './LinkWords.ts'
 
 const {
   to,
@@ -39,6 +39,6 @@ defineSlots<{
 
 <template>
   <DestinationLink v-following-text :to :file :hreflang :sign-in-required>
-    <LinkWords><slot /></LinkWords>
+    <TrimmedWords><slot /></TrimmedWords>
   </DestinationLink>
 </template>

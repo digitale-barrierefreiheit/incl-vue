@@ -2,7 +2,7 @@
 
 **Inclusive Component Library for Vue** – the components of the [design system](https://design.digitale-barrierefreiheit.org/) of [Digitale Barrierefreiheit e.V.](https://digitale-barrierefreiheit.org/) for apps with Vue 3.5 or Nuxt 4.
 
-Forms, links and notices that everyone can use need many details that are easily forgotten: labels, hints and error messages that belong to their fields, keys that work, a focus in the right place, words for screen readers. These components bring them along. You add one plugin or one module, and write:
+Forms, navigations and notices that everyone can use need many details that are easily forgotten: labels, hints and error messages that belong to their fields, keys that work, a focus in the right place, words for screen readers. These components bring them along. You add one plugin or one module, and write:
 
 ```vue-html
 <DbfTextField
@@ -137,24 +137,30 @@ If someone sends the form without an address, the error summary takes the focus,
 
 The [manual](https://design.digitale-barrierefreiheit.org/komponenten/) (in German) shows when to use which component, how it looks and behaves, and all its props, models, events and slots. Your editor shows them, too, while you type.
 
-| Component                          | Use it for                                                            | Manual                                                                                        |
-| ---------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `DbfButton`                        | an action; says when it is still going on and why it is not available | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
-| `DbfIconButton`                    | closing, searching or printing, shown as a symbol                     | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
-| `DbfToggleButton`                  | something beside a content that is on or off, such as captions        | [Toggle Button](https://design.digitale-barrierefreiheit.org/komponenten/toggle-button)       |
-| `DbfSegmentedButton`, `DbfSegment` | one of two to four short choices, such as a view                      | [Segmented Button](https://design.digitale-barrierefreiheit.org/komponenten/segmented-button) |
-| `DbfLink`                          | a way to a page, a file, another website or a protected area          | [Link](https://design.digitale-barrierefreiheit.org/komponenten/link)                         |
-| `DbfLinkList`                      | links that stand on their own                                         | [Link](https://design.digitale-barrierefreiheit.org/komponenten/link)                         |
-| `DbfCallToAction`                  | the most important way to go on from a page                           | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
-| `DbfCardList`, `DbfCard`           | two to six topics, each in a few sentences                            | [Card](https://design.digitale-barrierefreiheit.org/komponenten/card)                         |
-| `DbfNotice`                        | what people need to know now, such as the result of an action         | [Notice](https://design.digitale-barrierefreiheit.org/komponenten/notice)                     |
-| `DbfErrorSummary`                  | all errors of a form at its top, with links to the fields             | [Error Summary](https://design.digitale-barrierefreiheit.org/komponenten/error-summary)       |
-| `DbfTextField`                     | an answer on one line                                                 | [Text Field](https://design.digitale-barrierefreiheit.org/komponenten/text-field)             |
-| `DbfTextArea`                      | an answer on several lines; counts the characters if there is a limit | [Text Area](https://design.digitale-barrierefreiheit.org/komponenten/text-area)               |
-| `DbfDropdown`                      | one answer out of more than six                                       | [Dropdown](https://design.digitale-barrierefreiheit.org/komponenten/dropdown)                 |
-| `DbfRadioGroup`, `DbfRadioButton`  | one answer out of a few                                               | [Radio Button](https://design.digitale-barrierefreiheit.org/komponenten/radio-button)         |
-| `DbfCheckboxGroup`, `DbfCheckbox`  | several answers, or a single consent                                  | [Checkbox](https://design.digitale-barrierefreiheit.org/komponenten/checkbox)                 |
-| `DbfSwitchGroup`, `DbfSwitch`      | settings that apply at once                                           | [Switch](https://design.digitale-barrierefreiheit.org/komponenten/switch)                     |
+| Component                                 | Use it for                                                                                       | Manual                                                                                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `DbfButton`                               | an action; says when it is still going on and why it is not available                            | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
+| `DbfIconButton`                           | closing, searching or printing, shown as a symbol                                                | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
+| `DbfToggleButton`                         | something beside a content that is on or off, such as captions                                   | [Toggle Button](https://design.digitale-barrierefreiheit.org/komponenten/toggle-button)       |
+| `DbfSegmentedButton`, `DbfSegment`        | one of two to four short choices, such as a view                                                 | [Segmented Button](https://design.digitale-barrierefreiheit.org/komponenten/segmented-button) |
+| `DbfLink`                                 | a way to a page, a file, another website or a protected area                                     | [Link](https://design.digitale-barrierefreiheit.org/komponenten/link)                         |
+| `DbfLinkList`                             | links that stand on their own                                                                    | [Link](https://design.digitale-barrierefreiheit.org/komponenten/link)                         |
+| `DbfCallToAction`                         | the most important way to go on from a page                                                      | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
+| `DbfNavigation`, `DbfNavigationLink`      | the ways through an app: its areas, the pages of an area or the sections of a page               | [Navigation](https://design.digitale-barrierefreiheit.org/komponenten/navigation)             |
+| `DbfNavigationList`, `DbfNavigationGroup` | the links of a navigation that belong together, always visible or behind a title that opens them | [Navigation](https://design.digitale-barrierefreiheit.org/komponenten/navigation)             |
+| `DbfSkipLink`                             | the first link of every page, which leads past the navigation to the content                     | [Navigation](https://design.digitale-barrierefreiheit.org/komponenten/navigation)             |
+| `DbfBreadcrumbs`                          | the way from the start page to the current one, on websites with three levels or more            | [Breadcrumbs](https://design.digitale-barrierefreiheit.org/komponenten/breadcrumbs)           |
+| `DbfCardList`, `DbfCard`                  | two to six topics, each in a few sentences                                                       | [Card](https://design.digitale-barrierefreiheit.org/komponenten/card)                         |
+| `DbfDisclosure`                           | something that only some people need, behind a title that opens it                               | [Disclosure](https://design.digitale-barrierefreiheit.org/komponenten/disclosure)             |
+| `DbfAccordion`                            | several disclosures below one another, such as frequent questions                                | [Accordion](https://design.digitale-barrierefreiheit.org/komponenten/accordion)               |
+| `DbfNotice`                               | what people need to know now, such as the result of an action                                    | [Notice](https://design.digitale-barrierefreiheit.org/komponenten/notice)                     |
+| `DbfErrorSummary`                         | all errors of a form at its top, with links to the fields                                        | [Error Summary](https://design.digitale-barrierefreiheit.org/komponenten/error-summary)       |
+| `DbfTextField`                            | an answer on one line                                                                            | [Text Field](https://design.digitale-barrierefreiheit.org/komponenten/text-field)             |
+| `DbfTextArea`                             | an answer on several lines; counts the characters if there is a limit                            | [Text Area](https://design.digitale-barrierefreiheit.org/komponenten/text-area)               |
+| `DbfDropdown`                             | one answer out of more than six                                                                  | [Dropdown](https://design.digitale-barrierefreiheit.org/komponenten/dropdown)                 |
+| `DbfRadioGroup`, `DbfRadioButton`         | one answer out of a few                                                                          | [Radio Button](https://design.digitale-barrierefreiheit.org/komponenten/radio-button)         |
+| `DbfCheckboxGroup`, `DbfCheckbox`         | several answers, or a single consent                                                             | [Checkbox](https://design.digitale-barrierefreiheit.org/komponenten/checkbox)                 |
+| `DbfSwitchGroup`, `DbfSwitch`             | settings that apply at once                                                                      | [Switch](https://design.digitale-barrierefreiheit.org/komponenten/switch)                     |
 
 The online manual may not have the newest pages yet. They are in `docs/komponenten/` of the design system.
 
@@ -163,8 +169,10 @@ The online manual may not have the newest pages yet. They are in `docs/komponent
 - **Layout** comes from classes of the design system, such as `page-content` for the content of a page, `form` for the fields of a form or `actions` for a row of buttons. Buttons and calls to action always stand in such a row; without it they become as wide as the form. The manual shows [all building blocks](https://design.digitale-barrierefreiheit.org/digital/bausteine).
 - **Native attributes** and listeners, such as `autocomplete` or `@change`, go straight to the input or the button. `required` and other attributes with which the browser would check an answer are missing on purpose: your form does that, and says what is wrong in clear words.
 - **Ids** come from the components. Give a field or a group an `id` only if something refers to it, such as the error summary.
-- **Pages from the server** are complete and usable before JavaScript has loaded, or without it.
+- **Pages from the server** are complete and usable before JavaScript has loaded, or without it. What people answer or open in the meantime stays as it is.
+- **The current page** is marked in every navigation without your help, with Nuxt as well as with Vue Router. When people open another page of your app, `DbfNavigation` closes its menu and moves the focus to the title of the new page, so that screen readers read it out. Leave out `<NuxtRouteAnnouncer>`, which would read out the title once more. The browser's back button leads people to the place and the link where they were.
 - **Links** open pages of your app without loading them anew, with Nuxt as well as with Vue Router. If another component renders the links of your app, provide it: `app.provide(LINK_COMPONENT, MyLink)`.
+- **Links to a field** need more than an address, because its label should come into view and its input should get the focus. The error summary does that by itself; your own buttons and links call `goToField('email')`.
 - **Mistakes** show early: the types find a field without a label, and in development the console warns, for example, about a field that is not available and does not say why. Turn on [`strictTemplates`](https://github.com/vuejs/language-tools/wiki/Vue-Compiler-Options#stricttemplates) for the strictest check.
 - **Words** that components bring themselves, such as „(freiwillig)“ or „(externer Link)“, are German.
 

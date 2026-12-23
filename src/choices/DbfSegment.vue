@@ -5,6 +5,7 @@
  */
 import { useControlIds } from '../shared/control-ids.ts'
 import type { ControlAttributes } from '../shared/native-attributes.ts'
+import { ChoiceLabel } from './ChoiceLabel.ts'
 import { switchOnEnter } from './enter-key.ts'
 import { useRadioChoices } from './radio-choices.ts'
 
@@ -72,6 +73,6 @@ const { controlId } = useControlIds(() => id)
       @keydown="switchOnEnter"
     />
     <span v-if="icon" :class="`icon icon-${icon}`" aria-hidden="true"></span>
-    <span :class="{ 'visually-hidden': hideLabel }"><slot /></span>
+    <ChoiceLabel :visually-hidden="hideLabel"><slot /></ChoiceLabel>
   </label>
 </template>

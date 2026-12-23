@@ -13,7 +13,7 @@ This repository holds **InCL Vue** ("Inclusive Component Library for Vue"): the 
 
 What comes next:
 
-- **New components** follow the manual, navigation first. The contract test reports every component that the manual specifies and this library does not have yet as "todo".
+- **New components** follow the manual. The contract test reports every component that the manual specifies and this library does not have yet as "todo".
 - **The demo**, a sample app, as soon as the design system delivers layouts, above all the app frame (app shell). It shows what an app with this library looks like, with all components in their variants and states. `tests/app` is not the demo but a fixture of the end-to-end tests.
 - **Its address** will be https://design.digitale-barrierefreiheit.org/demo/, below the manual. Only the repository of the design system can publish there: its workflow will fetch this repository, build the demo as static pages and add them to the manual. The demo therefore has to work below `/demo/` and without a server.
 
@@ -24,7 +24,7 @@ The design system is the sibling checkout `../design-system`; its `AGENTS.md` de
 - Every component has a page in `../design-system/docs/komponenten/`. The section „Schnittstelle: Vue und Nuxt“ decides on names, props, models, events and slots, „Schnittstelle: CSS-Klassen“ on the HTML, and the sections before them on states, keys, focus and what screen readers read out. All of it is binding, also rules marked „(Vorschlag)“, although these may still change.
 - Read the whole page before you build or change a component, not only its samples.
 - A component MUST NOT offer anything that its page does not specify. If a page contradicts itself, leaves something open or would lead to a barrier, ask the requester: the page changes first, then the component. Never guess and never deviate without saying so.
-- **Look belongs there.** This library has no styles of its own: no `<style>` blocks, no `style` attributes, no class names that the CSS package does not know, and no utility classes of Tailwind CSS, not even in the test app. A component that has the right HTML and still looks wrong is a finding for the design system.
+- **Look belongs there.** This library has no styles of its own: no `<style>` blocks, no `style` attributes, no class names that the CSS package does not know, and no utility classes of Tailwind CSS, not even in the test app, whose style sheet holds only what the manual asks apps to write, such as the place of a column beside the text. A component that has the right HTML and still looks wrong is a finding for the design system.
 - **Behavior belongs here.** Every script that a component needs is written in this library, such as the Enter key on toggle buttons or the links of an error summary. The manual shows scripts for websites without Vue; components do the same and stay silent where such a script has already answered a key (`defaultPrevented`).
 - Symbols are the classes `icon icon-<name>`; `../design-system/icons/icons.json` lists the names.
 - Agents MUST NOT change anything in `../design-system` unless the requester asks for it. Report findings instead.
@@ -80,12 +80,16 @@ src/
   nuxt/              Nuxt module and its plugin, which lets <NuxtLink> render the links
   actions/           Buttons
   links/             Links, link lists and calls to action
+  navigation/        Navigations, skip link and breadcrumbs, and what happens when people open another
+                     page of an app or come back
   cards/             Cards and their lists
+  disclosures/       Disclosures and accordions
   choices/           Checkboxes, radio buttons, toggle buttons, segmented buttons and switches, with
                      their groups
   fields/            Text field, text area and dropdown
   notices/           Notices and the error summary
-  shared/            What several of these domains need, such as ids, hints and error messages
+  shared/            What several of these domains need, such as ids, hints, error messages and the
+                     router of the app
   __tests__/         Tests of the library as a whole: the contract with the manual, the plugin, the
                      HTML from the server and the README; also what all tests share
 tests/
@@ -102,6 +106,8 @@ lint/                ESLint rules of this project about comments
 - An `aria-describedby` of the app adds to the descriptions of the component (`referTo()`) and never replaces them.
 - Ids come from `useControlIds()` or `useId()`, so that server and browser give the same ones. A group gives ids to the choices in its slot, which it reads with `useSlotNodes()`, and shares its state with `provide()` and `inject()`.
 - **Rendering on the server is essential.** Its HTML is complete, with answers, hints, errors and references. Code that needs the browser runs in event handlers, in `onMounted()` or in watchers that run after rendering, never during setup. Whatever HTML can do without JavaScript, such as sending a form, works without it.
+- What people answer, open or close before the scripts have arrived stays as it is, although Vue would set it back while it takes over the page (`vEarlyChoices`, `UnfoldingArea.vue`).
+- The library does not import `vue-router`. Components find the router of the app with `useRoutedApp()`, and work without one.
 - An element that screen readers read out when it changes (`role="status"`, `role="alert"`) stays on the page while it is empty, because they only notice changes in an element that they know.
 - Types rule out a wrong use wherever they can. Where they cannot and people would be left without help, `warnWhen()` tells the developer. An app built for production stays silent.
 - Components MUST NOT send requests, load anything or store anything, such as cookies or local storage.
@@ -115,7 +121,7 @@ Good examples: `src/links/DbfLinkList.vue` (the simplest one), `src/fields/DbfTe
 - The browser never checks an answer itself, because it would do so in its own words and often before anyone has made a mistake: never `required`, `pattern`, `minlength`, `maxlength` or the types `email`, `url` and `number`. The form checks the answers and says what is wrong through `error` and `DbfErrorSummary`.
 - Never `placeholder`, which disappears while people type, and never `target`: every link opens in the same tab.
 - Whatever is not available says why.
-- The focus only moves where people expect it, such as to the error summary after they have sent a form. Nothing closes by itself, and nothing flashes.
+- The focus only moves where people expect it, such as to the error summary after they have sent a form, or to the title of a page that they have opened. Nothing closes by itself, except the open section of an accordion when people open another one, and nothing flashes.
 - Automated tests find only part of all barriers. After a visible change, look at the test app: with the keyboard alone, 320 CSS pixels wide, with 200 % text, in light and dark mode, in a contrast theme and without JavaScript. Tell the requester which checks with screen readers are still open.
 
 ## Test-driven development
@@ -127,6 +133,7 @@ Everything MUST be tested, and the tests come first:
 3. Refactor while all tests stay green.
 
 - Tests live in `__tests__` folders next to the code: `<Unit>.spec.ts` for unit and component tests (Vitest), `<topic>.e2e.spec.ts` in `tests/e2e/` for what only a real browser can show, such as focus, scrolling, keys and pages without JavaScript (Playwright).
+- jsdom neither draws nor scrolls a page. Whatever depends on that also needs an end-to-end test. Such a test opens the page with `openPage()`, which waits for the scripts, and measures only after the last thing that happens, such as the move of the focus: a value that is right for a moment proves nothing.
 - Component tests take the samples of the manual: they render the one for Vue and compare it with the one in HTML (`renderExample()` and `canonicalize()` in `src/__tests__/examples.ts`). States, keys and announcements have tests of their own.
 - `src/__tests__/contract.spec.ts` compares the interface of every component with the manual. It fails as soon as either of them changes alone.
 - A warning that no test expects lets the test fail; `expectWarning()` expects one.

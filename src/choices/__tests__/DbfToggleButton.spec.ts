@@ -20,7 +20,7 @@ describe('DbfToggleButton', () => {
         <label class="toggle-button">
           <input class="toggle-button-control" type="checkbox" name="untertitel">
           <span class="icon icon-captions" aria-hidden="true"></span>
-          <span>Untertitel</span>
+          Untertitel
         </label>`),
     )
   })
@@ -62,7 +62,7 @@ describe('DbfToggleButton', () => {
             type="checkbox"
             disabled
             aria-describedby="fett-hint">
-          <span>Fett</span>
+          Fett
         </label>
         <p id="fett-hint">Überschriften sind immer fett.</p>`),
     )
