@@ -4,16 +4,20 @@
  * sections of a page. It marks where someone is.
  */
 import { useTemplateRef } from 'vue'
+import { useRoutedApp } from '../shared/app-router.ts'
+import { useCurrentLink } from '../shared/current-link.ts'
 import { warnWhen } from '../shared/developer-warnings.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { useSlotNodes } from '../shared/use-slot-nodes.ts'
+import { useColumn } from './column.ts'
 import DbfNavigationGroup from './DbfNavigationGroup.vue'
 import DbfNavigationList from './DbfNavigationList.vue'
 import { showFocusedEntry, useEntryInView } from './entry-in-view.ts'
+import { useHeldTitles } from './held-title.ts'
 import { listLinks } from './links-in-slot.ts'
-import { useCurrentLink } from './navigation-links.ts'
 import NavigationMenu from './NavigationMenu.vue'
 import { usePageChanges } from './page-changes.ts'
+import { useSingleClicks } from './single-clicks.ts'
 
 const {
   label,
@@ -44,7 +48,7 @@ const {
   }
 >()
 
-const slots = defineSlots<{
+defineSlots<{
   /** Lists and groups of links. */
   default(): unknown
 }>()
@@ -62,12 +66,28 @@ const navigation = useTemplateRef<HTMLElement>('navigation')
 /**
  * Lists and groups of the navigation.
  */
-const content = useSlotNodes(() => slots.default)
+const content = useSlotNodes()
 
-useEntryInView(
-  navigation,
-  useCurrentLink(() => listLinks(content.value, [DbfNavigationList, DbfNavigationGroup])),
+/**
+ * App with the page that it shows.
+ */
+const app = useRoutedApp()
+
+/**
+ * Link that leads most exactly to the place where someone is.
+ */
+const currentLink = useCurrentLink(() =>
+  listLinks(content.value, [DbfNavigationList, DbfNavigationGroup]),
 )
+
+/**
+ * Whether the navigation stands beside the text as a column that sticks to the window.
+ */
+const isBesideText = useColumn(navigation)
+
+useHeldTitles(navigation)
+useSingleClicks(navigation, isBesideText)
+useEntryInView(navigation, isBesideText, [currentLink, () => app.$route?.path])
 usePageChanges()
 
 /**
@@ -96,6 +116,7 @@ warnWhen(
     class="navigation"
     :class="{ 'navigation-row': row, 'navigation-secondary': secondary }"
     :aria-label="label"
+    :tabindex="isBesideText ? -1 : undefined"
     @focusin="showFocusedEntry"
   >
     <NavigationMenu v-if="menuTitle" :title="menuTitle"><slot /></NavigationMenu>

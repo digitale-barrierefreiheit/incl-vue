@@ -1,15 +1,20 @@
 <script setup lang="ts">
 /**
  * Group of links in a column, which people open and close with its title. The group with the current page
- * opens by itself, and none closes by itself.
+ * opens by itself. In a menu all others close when a new page opens, or the menu would get longer with every
+ * page; beside the text they stay open, or the link would move that people have just clicked.
  */
-import { computed, getCurrentInstance, onMounted, watch } from 'vue'
+import { computed, getCurrentInstance, onMounted, useTemplateRef, watch, type Ref } from 'vue'
+import { useRoutedApp } from '../shared/app-router.ts'
+import { useHoldsCurrentLink } from '../shared/current-link.ts'
+import { ignoreHeldEnter } from '../shared/held-key.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { hasProp } from '../shared/node-props.ts'
 import UnfoldingArea from '../shared/UnfoldingArea.vue'
 import { useSlotNodes } from '../shared/use-slot-nodes.ts'
 import { listLinks } from './links-in-slot.ts'
-import { useHoldsCurrentLink } from './navigation-links.ts'
+import { FOLDING_MENU } from './menu-room.ts'
+import { onNewPage } from './new-page.ts'
 
 const { title } = defineProps<
   ElementAttributes & {
@@ -21,9 +26,11 @@ const { title } = defineProps<
 /**
  * Whether the group is open. Without a model, the group with the current page opens by itself.
  */
-const open = defineModel<boolean | undefined>('open', { default: undefined })
+const open: Ref<boolean | undefined> = defineModel<boolean>('open', {
+  default: undefined as never,
+})
 
-const slots = defineSlots<{
+defineSlots<{
   /** Links of the group. */
   default(): unknown
 }>()
@@ -31,7 +38,7 @@ const slots = defineSlots<{
 /**
  * Links of the group and whatever else stands among them.
  */
-const content = useSlotNodes(() => slots.default)
+const content = useSlotNodes()
 
 /**
  * Whether the current page belongs to the group.
@@ -53,17 +60,44 @@ const isOpen = computed({
  */
 const group = getCurrentInstance()!
 
+/**
+ * Title of the group on the page.
+ */
+const summary = useTemplateRef<HTMLElement>('summary')
+
+/**
+ * App with the page that it shows.
+ */
+const app = useRoutedApp()
+
+/**
+ * Opens or closes the group, unless the app does that itself with a model.
+ *
+ * @param isOpenNow - Whether the group shall be open.
+ */
+function openByItself(isOpenNow: boolean): void {
+  if (!hasProp(group.vnode, 'open')) open.value = isOpenNow
+}
+
 onMounted(() => {
   open.value ??= holdsCurrentLink.value
 })
-watch(holdsCurrentLink, (holdsIt) => {
-  if (holdsIt && !hasProp(group.vnode, 'open')) open.value = true
+watch([holdsCurrentLink, () => app.$route?.path], ([holdsIt]) => {
+  if (holdsIt) openByItself(true)
+})
+onNewPage(() => {
+  if (summary.value!.closest(FOLDING_MENU)) openByItself(holdsCurrentLink.value)
 })
 </script>
 
 <template>
   <UnfoldingArea v-model:open="isOpen" class="navigation-group">
-    <summary class="navigation-group-title" :aria-current="holdsCurrentLink || undefined">
+    <summary
+      ref="summary"
+      class="navigation-group-title"
+      :aria-current="holdsCurrentLink || undefined"
+      @keydown="ignoreHeldEnter"
+    >
       {{ title }}
     </summary>
     <ul class="navigation-list">

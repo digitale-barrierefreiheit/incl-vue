@@ -7,6 +7,8 @@
 import { describe, expect, it } from 'vitest'
 import { nextTick, ref } from 'vue'
 import { canonicalize, mountExample, renderExample } from '../../__tests__/examples.ts'
+import { standInForPopovers } from '../../__tests__/popovers.ts'
+import { readTooltip } from '../../__tests__/tooltips.ts'
 import { expectWarning } from '../../__tests__/warnings.ts'
 
 describe('DbfSegmentedButton', () => {
@@ -63,6 +65,18 @@ describe('DbfSegmentedButton', () => {
     expect(example.findAll('fieldset > .segmented-button-equal > .segment')).toHaveLength(2)
   })
 
+  it('stays in one row on most smartphones if all its words are short', () => {
+    const example = mountExample(`
+      <DbfSegmentedButton legend="Zeitraum" short-words model-value="tag">
+        <DbfSegment value="tag">Tag</DbfSegment>
+        <DbfSegment value="woche">Woche</DbfSegment>
+      </DbfSegmentedButton>`)
+    expect(example.get('fieldset').classes()).toEqual([
+      'segmented-button',
+      'segmented-button-short-words',
+    ])
+  })
+
   it('hides its legend and its check mark if the app wants it', () => {
     const example = mountExample(`
       <DbfSegmentedButton legend="Zeitraum" hide-legend hide-check-mark model-value="tag">
@@ -82,6 +96,18 @@ describe('DbfSegmentedButton', () => {
     expect(example.get('.segment').html({ raw: true })).toContain(
       '<span class="icon icon-color-scheme-light" aria-hidden="true"></span><span class="visually-hidden">Hell</span>',
     )
+  })
+
+  describe('in a browser that knows popovers', () => {
+    standInForPopovers()
+
+    it('shows the label of a segment to everyone who points at a symbol without a word', () => {
+      const example = mountExample(`
+        <DbfSegmentedButton legend="Darstellung" model-value="hell">
+          <DbfSegment value="hell" icon="color-scheme-light" hide-label>Hell</DbfSegment>
+        </DbfSegmentedButton>`)
+      expect(readTooltip(example.get('label').element)).toBe('Hell')
+    })
   })
 
   it('says why a segment is not available', () => {

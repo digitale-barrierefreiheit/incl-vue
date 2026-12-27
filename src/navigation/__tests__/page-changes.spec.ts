@@ -1,6 +1,6 @@
 /**
  * Checks what happens when an app opens another page without loading it anew, and when people come back:
- * where the focus goes, and what becomes of the menu.
+ * where the focus goes, and what becomes of the menu and its groups.
  *
  * @module
  */
@@ -10,6 +10,7 @@ import { defineComponent, ref } from 'vue'
 import { createRouter, createWebHistory, type Router, type RouteRecordRaw } from 'vue-router'
 import { mountExample } from '../../__tests__/examples.ts'
 import { useColumn } from '../../tabs/__tests__/column.ts'
+import { clickTitle, findGroup, listOpenGroups } from './groups.ts'
 
 /**
  * Creates a page of the app.
@@ -47,6 +48,20 @@ const INSTRUCTIONS = `
   </div>`
 
 /**
+ * Page with cards in a carousel.
+ */
+const TOPICS = `
+  <div>
+    <h1 data-top="-900">Themen</h1>
+    <DbfCarousel label="Themen" item-label="Thema">
+      <DbfCard v-for="topic in ['recht', 'technik', 'alltag']" :to="'/kb/' + topic" :heading-level="2">
+        <template #title>{{ topic }}</template>
+        <p>Text</p>
+      </DbfCard>
+    </DbfCarousel>
+  </div>`
+
+/**
  * Pages of the app.
  */
 const PAGES: RouteRecordRaw[] = [
@@ -78,6 +93,7 @@ const PAGES: RouteRecordRaw[] = [
     hasEvents,
   })),
   definePage('/anleitung', INSTRUCTIONS),
+  definePage('/themen', TOPICS),
   definePage('/suche/:words', '<h1>Suche nach {{ $route.params.words }}</h1>'),
   definePage(
     '/kontakt',
@@ -111,6 +127,24 @@ const BLENDING_FRAME = FRAME.replace(
 )
 
 /**
+ * Frame of an app that has the links of its navigation in groups. The app may have a model for one of them.
+ */
+const FRAME_WITH_GROUPS = `
+  <DbfNavigation label="Kapitel" menu-title="Kapitel">
+    <DbfNavigationGroup title="Wissen">
+      <DbfNavigationLink to="/kb">Alles</DbfNavigationLink>
+      <DbfNavigationLink to="/kb/recht">Recht</DbfNavigationLink>
+    </DbfNavigationGroup>
+    <DbfNavigationGroup title="Hilfe">
+      <DbfNavigationLink to="/fragen">Fragen</DbfNavigationLink>
+    </DbfNavigationGroup>
+    <DbfNavigationGroup title="Verein">
+      <DbfNavigationLink to="/satzung">Satzung</DbfNavigationLink>
+    </DbfNavigationGroup>
+  </DbfNavigation>
+  <main><RouterView /></main>`
+
+/**
  * Finds an element that has to be on the page.
  *
  * @param selector - Selector of the element.
@@ -126,17 +160,19 @@ function find<Found extends HTMLElement>(selector: string): Found {
  * @param address - Address of its first page.
  * @param state - What the browser knows of the page if it has been open before.
  * @param frame - Frame of the app.
+ * @param values - Values that the frame uses.
  * @returns The router of the app.
  */
 async function openApp(
   address: string,
   state?: Record<string, unknown>,
   frame = FRAME,
+  values: Record<string, unknown> = {},
 ): Promise<Router> {
   window.history.replaceState(state, '', address)
   const router = createRouter({ history: createWebHistory(), routes: PAGES })
   onTestFinished(() => router.options.history.destroy())
-  mountExample(frame, {}, [router])
+  mountExample(frame, values, [router])
   await router.isReady()
   await flushPromises()
   return router
@@ -386,6 +422,25 @@ describe('a page to which people come back', () => {
     expect(window.scrollTo).toHaveBeenLastCalledWith({ left: 0, top: 700, behavior: 'instant' })
   })
 
+  it('has the card in view that they followed in a carousel, before the window goes to its place', async () => {
+    await openApp('/themen')
+    await followLink(find('a[href="/kb/alltag"]'))
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
+    await travel(-1)
+    const link = find('a[href="/kb/alltag"]')
+    expect(document.activeElement).toBe(link)
+    expect(new Set(scrollIntoView.mock.contexts)).toEqual(new Set([link.closest('li')]))
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      block: 'nearest',
+      inline: 'nearest',
+      behavior: 'instant',
+    })
+    const [listMoved, windowMoved] = [scrollIntoView, vi.mocked(window.scrollTo)].map(({ mock }) =>
+      mock.invocationCallOrder.at(-1)!,
+    )
+    expect(windowMoved).toBeGreaterThan(listMoved!)
+  })
+
   it('stands where it was also if the router has scrolled elsewhere in the meantime', async () => {
     await openApp('/kb')
     vi.stubGlobal('scrollY', 700)
@@ -393,6 +448,21 @@ describe('a page to which people come back', () => {
     await arrive(() => window.history.back())
     window.scrollTo({ left: 0, top: 0 })
     await waitForScrolling()
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ left: 0, top: 700, behavior: 'instant' })
+  })
+
+  it('stands where it was, with the focus on the link, also if people go back twice at once', async () => {
+    await openApp('/kb')
+    vi.stubGlobal('scrollY', 700)
+    await followLink(find('main a[href="/kb/recht"]'))
+    vi.stubGlobal('scrollY', 0)
+    await followLink(find('nav a[href="/fragen"]'))
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame'] })
+    await arrive(() => window.history.back())
+    await arrive(() => window.history.back())
+    vi.runAllTimers()
+    expect(find('h1').textContent).toBe('Wissen')
+    expect(document.activeElement).toBe(find('main a[href="/kb/recht"]'))
     expect(window.scrollTo).toHaveBeenLastCalledWith({ left: 0, top: 700, behavior: 'instant' })
   })
 
@@ -504,5 +574,107 @@ describe('a page to which people come back', () => {
     await waitForScrolling()
     expect(document.activeElement?.textContent).toBe('Wissen')
     expect(window.scrollTo).not.toHaveBeenCalled()
+  })
+})
+
+describe('the groups of a navigation', () => {
+  it('are closed in a menu when a new page opens, except for that of the page', async () => {
+    await openApp('/kb', undefined, FRAME_WITH_GROUPS)
+    await clickTitle(findGroup('Hilfe'))
+    expect(listOpenGroups()).toEqual(['Wissen', 'Hilfe'])
+    await followLink(find('a[href="/satzung"]'))
+    expect(listOpenGroups()).toEqual(['Verein'])
+  })
+
+  it('stay open where a menu shows them anyway, such as in a column beside the text', async () => {
+    await openApp('/kb', undefined, FRAME_WITH_GROUPS)
+    find('details').toggleAttribute('data-has-room', true)
+    await clickTitle(findGroup('Hilfe'))
+    await followLink(find('a[href="/satzung"]'))
+    expect(listOpenGroups()).toEqual(['Wissen', 'Hilfe', 'Verein'])
+  })
+
+  it('stay open in a navigation without a menu', async () => {
+    await openApp('/kb', undefined, FRAME_WITH_GROUPS.replace('menu-title="Kapitel"', ''))
+    await followLink(find('a[href="/satzung"]'))
+    expect(listOpenGroups()).toEqual(['Wissen', 'Verein'])
+  })
+
+  it('are left to the app that has a model for them', async () => {
+    const isOpen = ref(true)
+    const model = 'title="Hilfe" v-model:open="isOpen"'
+    const frame = FRAME_WITH_GROUPS.replace('title="Hilfe"', model)
+    await openApp('/kb', undefined, frame, { isOpen })
+    await followLink(find('a[href="/satzung"]'))
+    expect(listOpenGroups()).toEqual(['Hilfe', 'Verein'])
+    expect(isOpen.value).toBe(true)
+  })
+
+  it('are open and closed again as people have left them when they come back', async () => {
+    await openApp('/kb', undefined, FRAME_WITH_GROUPS)
+    await clickTitle(findGroup('Wissen'))
+    await clickTitle(findGroup('Hilfe'))
+    await followLink(find('a[href="/fragen"]'))
+    expect(listOpenGroups()).toEqual(['Hilfe'])
+    await clickTitle(findGroup('Verein'))
+    await followLink(find('a[href="/satzung"]'))
+    expect(listOpenGroups()).toEqual(['Verein'])
+    await travel(-1)
+    expect(listOpenGroups()).toEqual(['Hilfe', 'Verein'])
+    await travel(-1)
+    expect(listOpenGroups()).toEqual(['Hilfe'])
+    await travel(2)
+    expect(listOpenGroups()).toEqual(['Verein'])
+  })
+
+  it('are open and closed as on a new page if nobody knows how people have left them', async () => {
+    window.history.replaceState({ position: 3 }, '', '/kb')
+    window.history.pushState(null, '', '/fragen')
+    await openApp('/fragen', { position: 4 }, FRAME_WITH_GROUPS)
+    await clickTitle(findGroup('Verein'))
+    await arrive(() => window.history.back())
+    await waitForScrolling()
+    expect(listOpenGroups()).toEqual(['Wissen'])
+  })
+})
+
+describe('a double click on a link', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+  })
+
+  /**
+   * Clicks for a second time after the first click has opened the page „Wissen“.
+   *
+   * @param position - How the CSS of the app places the navigation.
+   * @param isUnderPointer - Whether the pointer lies on the navigation.
+   * @returns Path of the page that people see then.
+   */
+  async function clickTwice(position: string, isUnderPointer = true): Promise<string> {
+    const router = await openApp(
+      '/',
+      undefined,
+      FRAME.replace('label=', `style="position: ${position}" label=`),
+    )
+    const { matches } = Element.prototype
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector) {
+      return selector === ':hover' ? isUnderPointer : matches.call(this, selector)
+    })
+    await followLink(find('nav a[href="/kb"]'))
+    const click = { bubbles: true, cancelable: true, detail: 2 }
+    find('nav a[href="/fragen"]').dispatchEvent(new MouseEvent('click', click))
+    await flushPromises()
+    return router.currentRoute.value.path
+  }
+
+  it('counts once beside the text, because the column stands lower on the new page', async () => {
+    expect(await clickTwice('sticky')).toBe('/kb')
+  })
+
+  it.each([
+    ['a navigation above the text', 'static', true],
+    ['a column in which the pointer does not lie', 'sticky', false],
+  ])('leaves every other click alone: %s', async (_, position, isUnderPointer) => {
+    expect(await clickTwice(position, isUnderPointer)).toBe('/fragen')
   })
 })

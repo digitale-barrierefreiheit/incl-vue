@@ -4,10 +4,10 @@
  * group.
  */
 import { useControlIds } from '../shared/control-ids.ts'
+import { ControlLabel } from '../shared/ControlLabel.ts'
 import { warnWhen } from '../shared/developer-warnings.ts'
 import type { ControlAttributes } from '../shared/native-attributes.ts'
 import { referTo } from '../shared/references.ts'
-import { ChoiceLabel } from './ChoiceLabel.ts'
 import { useRadioChoices } from './radio-choices.ts'
 
 defineOptions({ inheritAttrs: false })
@@ -68,7 +68,7 @@ warnWhen(() => disabled && !hint, 'A disabled radio button needs a `hint` that s
       :disabled
       :aria-describedby="referTo(ariaDescribedby, hint && hintId)"
     />
-    <ChoiceLabel><slot /></ChoiceLabel>
+    <ControlLabel><slot /></ControlLabel>
   </label>
   <p v-if="hint" :id="hintId" class="field-choice-hint">{{ hint }}</p>
 </template>

@@ -68,6 +68,13 @@ describe('DbfPagination', () => {
     expect(listLinks(mountExample(PAGINATION, { page }))).toEqual(links)
   })
 
+  it('shows the current page in a filled box if the app wants it', () => {
+    const pagination = mountExample(
+      '<DbfPagination label="Seiten" :page="1" :pages="3" :to="String" current-in-box />',
+    )
+    expect(pagination.get('nav').classes()).toEqual(['pagination', 'pagination-current-in-box'])
+  })
+
   it.each([0, 1])('shows nothing for a list with %i pages', (pages) => {
     const pagination = mountExample(
       '<DbfPagination label="Seiten" :page="1" :pages="pages" :to="String" />',

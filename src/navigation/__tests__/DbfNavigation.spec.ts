@@ -11,6 +11,7 @@ import { canonicalize, mountExample } from '../../__tests__/examples.ts'
 import { openRouter } from '../../__tests__/routers.ts'
 import { openServerPage } from '../../__tests__/server-pages.ts'
 import { expectWarning } from '../../__tests__/warnings.ts'
+import { listOpenGroups } from './groups.ts'
 
 /**
  * Shows a navigation in an app without a router.
@@ -136,6 +137,53 @@ describe('DbfNavigation', () => {
           </details>
         </nav>`),
     )
+  })
+
+  it('stands in a column with links and groups, which screen readers count together', async () => {
+    const page = await openPage(
+      '/komponenten/navigation',
+      `<DbfNavigation label="Kapitel">
+        <DbfNavigationList>
+          <DbfNavigationLink to="/">Startseite</DbfNavigationLink>
+          <li>
+            <DbfNavigationGroup title="Marke">
+              <DbfNavigationLink to="/marke/logo">Logo</DbfNavigationLink>
+              <DbfNavigationLink to="/marke/farben">Farben</DbfNavigationLink>
+            </DbfNavigationGroup>
+          </li>
+        </DbfNavigationList>
+      </DbfNavigation>`,
+    )
+    expect(readHtml(page)).toBe(
+      canonicalize(`
+        <nav class="navigation" aria-label="Kapitel">
+          <ul class="navigation-list">
+            <li><a href="/">Startseite</a></li>
+            <li>
+              <details class="navigation-group">
+                <summary class="navigation-group-title">Marke</summary>
+                <ul class="navigation-list">
+                  <li><a href="/marke/logo">Logo</a></li>
+                  <li><a href="/marke/farben">Farben</a></li>
+                </ul>
+              </details>
+            </li>
+          </ul>
+        </nav>`),
+    )
+  })
+
+  it.each([
+    ['its menu', '<DbfNavigation label="Bereiche" row menu-title="Menü" />'],
+    [
+      'a group',
+      '<DbfNavigation label="Kapitel"><DbfNavigationGroup title="Marke" /></DbfNavigation>',
+    ],
+  ])('opens or closes %s once while people hold the Enter key', async (_, template) => {
+    const page = await openPage('/', template)
+    const press = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, cancelable: true })
+    page.get('summary').element.dispatchEvent(press)
+    expect(press.defaultPrevented).toBe(true)
   })
 
   it('stands in a column with titles, in small text, and with links one level below', async () => {
@@ -339,6 +387,26 @@ describe('DbfNavigation', () => {
           <DbfNavigationLink :to="'/' + area + '/recht'">Recht</DbfNavigationLink>
         </DbfNavigationGroup>
       </DbfNavigation>`
+
+    it('comes with one mark also if links stand beside the groups in one list', async () => {
+      const router = await openRouter('/kb/recht')
+      const { container } = await openServerPage(
+        `<DbfNavigation label="Kapitel">
+          <DbfNavigationList>
+            <DbfNavigationLink to="/kb">Alles</DbfNavigationLink>
+            <li v-for="area in ['marke', 'kb']" :key="area">
+              <DbfNavigationGroup :title="area">
+                <DbfNavigationLink :to="'/' + area + '/recht'">Recht</DbfNavigationLink>
+              </DbfNavigationGroup>
+            </li>
+          </DbfNavigationList>
+        </DbfNavigation>`,
+        {},
+        [router],
+      )
+      expect(listMarks(container)).toEqual(['kb: true', 'Recht: page'])
+      expect(listOpenGroups(container)).toEqual(['kb'])
+    })
 
     it.each([
       ['/kb/recht/bfsg', ['kb: true', 'Recht: true'], [false, false, true]],

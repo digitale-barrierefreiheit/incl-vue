@@ -6,7 +6,7 @@
 import { ownsHash, useRoutedApp } from '../shared/app-router.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { readSectionId } from '../shared/page-address.ts'
-import { focusText } from './text-focus.ts'
+import { focusText } from '../shared/text-focus.ts'
 
 const { to } = defineProps<
   ElementAttributes & {

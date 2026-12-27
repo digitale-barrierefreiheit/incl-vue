@@ -21,7 +21,7 @@ const { joined = false } = defineProps<
   }
 >()
 
-const slots = defineSlots<{
+defineSlots<{
   /** Two to six cards, all with or all without emphasis, all with or all without a destination. */
   default(): unknown
 }>()
@@ -29,7 +29,7 @@ const slots = defineSlots<{
 /**
  * Everything in the slot of the list.
  */
-const nodes = useSlotNodes(() => slots.default)
+const nodes = useSlotNodes()
 
 /**
  * Cards of the list.

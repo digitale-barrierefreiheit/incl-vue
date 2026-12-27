@@ -6,6 +6,7 @@
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { canonicalize, mountExample, renderExample } from '../../__tests__/examples.ts'
 import DbfButton from '../DbfButton.vue'
 
@@ -92,6 +93,40 @@ describe('DbfButton', () => {
     await button.setProps({ loading: true })
     expect(status.text()).toBe('Der Antrag wird gesendet.')
     expect(status.classes()).not.toContain('visually-hidden')
+  })
+
+  it('adds that it takes longer than usual as soon as its ring stands still', async () => {
+    vi.useFakeTimers()
+    const button = mount(DbfButton, {
+      props: { loading: true, loadingLabel: 'Der Antrag wird gesendet.' },
+    })
+    const status = button.get('[role="status"]')
+    vi.advanceTimersByTime(4999)
+    await nextTick()
+    expect(status.text()).toBe('Der Antrag wird gesendet.')
+    vi.advanceTimersByTime(1)
+    await nextTick()
+    expect(status.text()).toBe('Der Antrag wird gesendet. Das dauert länger als sonst.')
+    await button.setProps({ loading: false })
+    expect(status.text()).toBe('')
+    await button.setProps({ loading: true })
+    expect(status.text()).toBe('Der Antrag wird gesendet.')
+  })
+
+  it('says in the words of the app that it takes longer than usual', async () => {
+    vi.useFakeTimers()
+    const button = mount(DbfButton, {
+      props: {
+        loading: true,
+        loadingLabel: 'We are sending your message.',
+        slowLabel: 'This takes longer than usual.',
+      },
+    })
+    vi.advanceTimersByTime(5000)
+    await nextTick()
+    expect(button.get('[role="status"]').text()).toBe(
+      'We are sending your message. This takes longer than usual.',
+    )
   })
 
   it('passes attributes on to the button', () => {

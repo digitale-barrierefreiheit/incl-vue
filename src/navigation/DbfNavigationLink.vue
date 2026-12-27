@@ -3,9 +3,9 @@
  * Link of a navigation. It finds out itself whether it is the current one, unless the app says so.
  */
 import DbfLink from '../links/DbfLink.vue'
+import { useCurrentMark } from '../shared/current-link.ts'
+import type { CurrentMark } from '../shared/destination.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
-import type { CurrentMark } from './destination.ts'
-import { useCurrentMark } from './navigation-links.ts'
 
 defineOptions({ inheritAttrs: false })
 

@@ -3,24 +3,27 @@
  *
  * @module
  */
-import { computed, onBeforeUpdate, shallowRef, type ComputedRef, type VNode } from 'vue'
-import { listSlotNodes } from './slot-nodes.ts'
+import {
+  computed,
+  getCurrentInstance,
+  onBeforeUpdate,
+  shallowRef,
+  type ComputedRef,
+  type VNode,
+} from 'vue'
+import { listInnerNodes } from './slot-nodes.ts'
 
 /**
- * Slot whose content a component reads.
- */
-type ReadableSlot = (() => unknown) | undefined
-
-/**
- * Reads the nodes in the slot of the component that is being set up, once for every rendering.
+ * Reads the nodes in the default slot of the component that is being set up. It reads them as the app has written the
+ * slot: Vue warns of a slot from a render function that is read before the component is rendered.
  *
- * @param getSlot - Returns the slot as the app has passed it last.
  * @returns The elements, components and texts of the slot.
  */
-export function useSlotNodes(getSlot: () => ReadableSlot): ComputedRef<VNode[]> {
-  const latest = shallowRef({ slot: getSlot() })
+export function useSlotNodes(): ComputedRef<VNode[]> {
+  const instance = getCurrentInstance()!
+  const writtenComponent = shallowRef(instance.vnode)
   onBeforeUpdate(() => {
-    latest.value = { slot: getSlot() }
+    writtenComponent.value = instance.vnode
   })
-  return computed(() => listSlotNodes(latest.value.slot?.() as VNode[] | undefined))
+  return computed(() => listInnerNodes(writtenComponent.value))
 }

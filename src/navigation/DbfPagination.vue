@@ -10,7 +10,13 @@ import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { usePageTurns } from './page-turn.ts'
 import { listShownPages } from './shown-pages.ts'
 
-const { label, page, pages, to } = defineProps<
+const {
+  label,
+  page,
+  pages,
+  to,
+  currentInBox = false,
+} = defineProps<
   ElementAttributes & {
     /** Name of the pagination for screen readers: what stands on the pages. */
     label: string
@@ -20,6 +26,12 @@ const { label, page, pages, to } = defineProps<
     pages: number
     /** Returns the address of a page by its number. */
     to: (page: number) => string
+    /**
+     * Whether the number of the current page stands in a filled box instead of above a bar.
+     *
+     * @default false
+     */
+    currentInBox?: boolean
   }
 >()
 
@@ -51,7 +63,12 @@ warnWhen(
 </script>
 
 <template>
-  <nav v-if="pages > 1" class="pagination" :aria-label="label">
+  <nav
+    v-if="pages > 1"
+    class="pagination"
+    :class="{ 'pagination-current-in-box': currentInBox }"
+    :aria-label="label"
+  >
     <DbfLink
       v-if="page > 1"
       class="pagination-previous"

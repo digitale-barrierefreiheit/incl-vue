@@ -9,6 +9,7 @@ import {
   Fragment,
   isVNode,
   Text,
+  type Slots,
   type VNode,
   type VNodeArrayChildren,
 } from 'vue'
@@ -30,6 +31,19 @@ export function listSlotNodes(nodes: VNodeArrayChildren = [], path = ''): VNode[
       ? listSlotNodes(node.children as VNodeArrayChildren, `${key}/`)
       : [cloneVNode(node, { key })]
   })
+}
+
+/**
+ * Lists the nodes inside a node.
+ *
+ * @param node - Node of a slot.
+ * @param slotName - Slot to read if the node is a component.
+ * @returns The nodes, or none for a text and an empty element.
+ */
+export function listInnerNodes(node: VNode, slotName = 'default'): VNode[] {
+  if (Array.isArray(node.children)) return listSlotNodes(node.children)
+  const slots = node.children as Slots | string | null
+  return listSlotNodes([typeof slots === 'object' ? slots?.[slotName]?.() : undefined])
 }
 
 /**

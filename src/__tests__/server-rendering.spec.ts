@@ -33,6 +33,8 @@ const ANSWERED_FORM = `
     <DbfCheckboxGroup legend="Datenschutz">
       <DbfCheckbox :model-value="true">Einverstanden</DbfCheckbox>
     </DbfCheckboxGroup>
+    <DbfSelectionList :model-value="['en', 'da']" legend="Sprachen" :nouns :options="languages" :first="1" />
+    <DbfSelectionList model-value="fi" legend="Vortrag" :nouns :options="languages" scrolls single />
     <DbfButton type="submit" loading loading-label="Es dauert noch.">Senden</DbfButton>
   </form>`
 
@@ -43,6 +45,14 @@ const PAGE = `
   <div>
     <p>Lies die <DbfLink to="https://www.w3.org" hreflang="en">Regeln</DbfLink>, bevor du beginnst.</p>
     <DbfLinkList><li><DbfLink to="/satzung.pdf" :file="file">Satzung</DbfLink></li></DbfLinkList>
+    <DbfTree>
+      <DbfTreeBranch v-for="folder in ['Verein', 'Presse']" :id="folder" :key="folder" :title="folder">
+        <DbfTreeLink to="/satzung.pdf" :file="file">Satzung</DbfTreeLink>
+        <DbfTreeBranch title="Protokolle">
+          <DbfTreeLink to="/protokoll" sign-in-required>Protokoll</DbfTreeLink>
+        </DbfTreeBranch>
+      </DbfTreeBranch>
+    </DbfTree>
     <DbfCallToAction to="/antrag">Werde Mitglied</DbfCallToAction>
     <DbfCardList>
       <DbfCard v-for="topic in ['Aufklären', 'Beraten']" :key="topic" to="/kb" :heading-level="3">
@@ -50,6 +60,17 @@ const PAGE = `
         Text
       </DbfCard>
     </DbfCardList>
+    <DbfCarousel v-for="hasWords in [false, true]" :key="hasWords" label="Fotos" :words="hasWords">
+      <DbfCarouselItem v-for="name in ['Lauf', 'Chor', 'Fest']" :key="name" :caption="name">
+        <img :src="name + '.jpg'" :alt="name" width="900" height="1600">
+      </DbfCarouselItem>
+    </DbfCarousel>
+    <DbfCarousel label="Termine" item-label="Termin">
+      <DbfCard v-for="name in ['Lauf', 'Chor', 'Fest']" :key="name" to="/termin" :heading-level="3">
+        <template #title>{{ name }}</template>
+        Text
+      </DbfCard>
+    </DbfCarousel>
     <DbfErrorSummary title="Nicht gesendet." :errors="{ email: 'Gib deine Adresse ein.' }" />
     <DbfNotice type="info" live="polite">Text</DbfNotice>
     <DbfNotice type="error" live="assertive" :open="false">Text</DbfNotice>
@@ -110,6 +131,66 @@ const GUIDE = `
   </div>`
 
 /**
+ * Page on which people edit a content and a table, with what tells them how far something has got and what is new.
+ */
+const WORKSHOP = `
+  <div>
+    <h1>Rezepte<DbfBadgeCount :count="3" hidden-text="neue" /></h1>
+    <DbfCallout close-label="Hinweis schließen">Neu: Zutaten kannst du jetzt suchen.</DbfCallout>
+    <DbfToolbar label="Notiz gestalten" labels="symbols">
+      <DbfToolbarGroup>
+        <DbfToolbarButton icon="undo" direction="backward" disabled-reason="Es gibt nichts rückgängig zu machen.">
+          Rückgängig
+        </DbfToolbarButton>
+        <DbfToolbarButton>Einfügen</DbfToolbarButton>
+      </DbfToolbarGroup>
+      <DbfToolbarGroup>
+        <DbfToggleButton :model-value="true" icon="bold">Fett</DbfToggleButton>
+        <DbfToggleButton :model-value="true" disabled hint="Das legt die Vorlage fest.">Farbig</DbfToggleButton>
+      </DbfToolbarGroup>
+      <DbfSegmentedButton model-value="text" legend="Ansicht" hide-legend>
+        <DbfSegment value="text">Text</DbfSegment>
+        <DbfSegment value="bild">Bild</DbfSegment>
+      </DbfSegmentedButton>
+    </DbfToolbar>
+    <DbfTextArea model-value="" label="Notiz" />
+    <DbfRibbon label="Rezept bearbeiten" content-id="rezept">
+      <DbfRibbonTab v-for="tab in ['Start', 'Einfügen']" :id="tab" :key="tab" :label="tab">
+        <DbfToolbarGroup v-for="group in ['Verlauf', 'Medien']" :key="group" :label="group">
+          <DbfToolbarButton>{{ group }} öffnen</DbfToolbarButton>
+        </DbfToolbarGroup>
+      </DbfRibbonTab>
+    </DbfRibbon>
+    <div id="rezept" tabindex="-1">Vier Äpfel und Zimt</div>
+    <DbfPopover label="Schrift einstellen"><DbfSwitch :model-value="true">Groß</DbfSwitch></DbfPopover>
+    <DbfDialog title="Rezept löschen?" text="Es ist dann weg." action-label="Rezept löschen" show-close />
+    <DbfProgress running label="Foto wird hochgeladen" :value="4" value-text="4 von 100 %" cancellable />
+    <DbfProgress :running="false" label="Video wird hochgeladen" :value="0" value-text="0 von 100 %">
+      <DbfButton>Video hochladen</DbfButton>
+    </DbfProgress>
+    <DbfLoading loading label="Die Vorschläge werden geladen." />
+    <DbfGoal v-for="ring in [false, true]" :key="ring" :reached="43" :target="50" :ring>
+      <template #value>43 €</template>
+      von 50 € für einen Mixer
+    </DbfGoal>
+    <DbfDataTable
+      order="name-absteigend"
+      :chosen="['suppe']"
+      caption="Rezepte"
+      :nouns="{ one: 'Rezept', many: 'Rezepte' }"
+      none-chosen="Wähle mindestens ein Rezept aus."
+      :columns="[{ key: 'name', label: 'Name', sortable: true }, { key: 'zeit', label: 'Zeit', number: true }]"
+      :records="[{ id: 'kuchen', name: 'Kuchen', zeit: 60 }, { id: 'suppe', name: 'Suppe', zeit: 20 }]"
+      :actions="[{ name: 'delete', label: 'Löschen' }]">
+      <template #filters><DbfTextField model-value="" label="Zutat" name="zutat" /></template>
+      <template #cell="{ column, record }">
+        <template v-if="column === 'name'">{{ record.name }}<DbfBadge type="emphasis">Neu</DbfBadge></template>
+        <template v-else>{{ record.zeit }} Minuten</template>
+      </template>
+    </DbfDataTable>
+  </div>`
+
+/**
  * Opens a page of an app with the HTML from the server, before its scripts have arrived.
  *
  * @param template - Template of the page.
@@ -120,6 +201,12 @@ async function openPage(template: string): Promise<ServerPage> {
     states: [
       { value: 'be', label: 'Berlin' },
       { value: 'by', label: 'Bayern' },
+    ],
+    nouns: { one: 'Sprache', many: 'Sprachen' },
+    languages: [
+      { value: 'en', label: 'Englisch' },
+      { value: 'da', label: 'Dänisch' },
+      { value: 'fi', label: 'Finnisch' },
     ],
     file: { format: 'PDF', bytes: 145_000 },
     chapters: [
@@ -134,6 +221,7 @@ describe('a page from the server', () => {
   it.each([
     ['a form', ANSWERED_FORM],
     ['the way through an app', GUIDE],
+    ['what people work with', WORKSHOP],
     ['everything else', PAGE],
   ])('is the same in the browser: %s', async (_content, template) => {
     const { container, start } = await openPage(template)
@@ -148,10 +236,18 @@ describe('a page from the server', () => {
     expect(container.querySelector('textarea')?.value).toBe('Hallo')
     expect(container.querySelector('select')?.value).toBe('by')
     expect(
-      [...container.querySelectorAll('input:checked')].map(
-        (input) => input.closest('label')?.textContent,
+      [...container.querySelectorAll('input:checked')].map((input) =>
+        input.closest('label')?.textContent.trim(),
       ),
-    ).toEqual(['Per Videotelefonie', 'Telefon', 'Montag', 'Einverstanden'])
+    ).toEqual([
+      'Per Videotelefonie',
+      'Telefon',
+      'Montag',
+      'Einverstanden',
+      'Englisch',
+      'Dänisch',
+      'Finnisch',
+    ])
   })
 
   it('shows where people are before its scripts have loaded', async () => {
@@ -162,5 +258,25 @@ describe('a page from the server', () => {
     expect(
       [...container.querySelectorAll('details[open] > summary')].map((title) => title.textContent),
     ).toEqual(['Sehen', 'Wer darf mitmachen?'])
+  })
+
+  it('shows what people have chosen and what is new before its scripts have loaded', async () => {
+    const { container } = await openPage(WORKSHOP)
+    expect(
+      [...container.querySelectorAll('.toolbar input:checked, .switch input:checked')].map(
+        (input) => input.closest('label')?.textContent.trim(),
+      ),
+    ).toEqual(['Fett', 'Farbig', 'Text', 'Groß'])
+    expect(container.querySelector('h1')?.textContent).toBe('Rezepte, 3\u00a0neue')
+    expect(container.querySelector('.callout')?.textContent).toContain('Neu: Zutaten')
+    expect(
+      [...container.querySelectorAll('tbody tr')].map((row) => [
+        row.querySelector('th')?.textContent.trim(),
+        row.querySelector('input')?.checked,
+      ]),
+    ).toEqual([
+      ['Suppe, Neu', true],
+      ['Kuchen, Neu', false],
+    ])
   })
 })

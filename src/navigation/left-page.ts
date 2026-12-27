@@ -4,8 +4,10 @@
  *
  * @module
  */
-import { focusText } from './text-focus.ts'
-import { isInWindow } from './visibility.ts'
+import { focusText } from '../shared/text-focus.ts'
+import { isInWindow } from '../shared/visibility.ts'
+import { isBesideText, makeRoom } from './column.ts'
+import { FOLDING_MENU } from './menu-room.ts'
 
 /**
  * Headings of a page, from which people know best where they are.
@@ -33,6 +35,8 @@ interface FoundLink {
 interface NavigationState {
   /** Whether someone has opened its menu. */
   isMenuOpen: boolean
+  /** Which of its groups are open, in their order. */
+  openGroups: boolean[]
   /** How far it was scrolled, if it scrolls by itself. */
   scrollTop: number
 }
@@ -59,13 +63,23 @@ function listNavigations(): HTMLElement[] {
 }
 
 /**
- * Finds the menu of a navigation, unless a wide row shows its entries anyway.
+ * Finds the menu of a navigation, unless its entries are always there.
  *
  * @param navigation - Navigation of the page.
  * @returns The menu, or `null` without one that people open and close.
  */
 function findMenu(navigation: HTMLElement): HTMLDetailsElement | null {
-  return navigation.querySelector<HTMLDetailsElement>('.navigation-menu:not([data-has-room])')
+  return navigation.querySelector<HTMLDetailsElement>(FOLDING_MENU)
+}
+
+/**
+ * Lists the groups of a navigation.
+ *
+ * @param navigation - Navigation of the page.
+ * @returns The groups in their order.
+ */
+function listGroups(navigation: HTMLElement): HTMLDetailsElement[] {
+  return [...navigation.querySelectorAll<HTMLDetailsElement>('.navigation-group')]
 }
 
 /**
@@ -81,6 +95,16 @@ function listLinksTo(href: string): HTMLElement[] {
 }
 
 /**
+ * Finds a link again after the page was built anew.
+ *
+ * @param link - Link that people have followed, if it is known.
+ * @returns The link, if the page still has it.
+ */
+function findLink(link: FoundLink | undefined): HTMLElement | undefined {
+  return link && listLinksTo(link.href)[link.position]
+}
+
+/**
  * Describes the page before people leave it.
  *
  * @param link - Link that they have followed, if they have.
@@ -92,6 +116,7 @@ export function describePage(link: HTMLElement | null): LeftPage {
     link: link && href ? { href, position: listLinksTo(href).indexOf(link) } : undefined,
     navigations: listNavigations().map((navigation) => ({
       isMenuOpen: findMenu(navigation)?.open ?? false,
+      openGroups: listGroups(navigation).map(({ open }) => open),
       scrollTop: navigation.scrollTop,
     })),
     place: { left: window.scrollX, top: window.scrollY },
@@ -99,25 +124,35 @@ export function describePage(link: HTMLElement | null): LeftPage {
 }
 
 /**
- * Shows the page as people have left it.
+ * Shows a navigation as people have left it.
  *
- * @param page - What the page was like, as far as it is known.
+ * @param navigation - Navigation of the page.
+ * @param state - What the navigation was like.
  */
-export function restorePage({ navigations, place }: Partial<LeftPage>): void {
-  listNavigations().forEach((navigation, position) => {
-    const state = navigations?.[position]
-    const menu = findMenu(navigation)
-    if (menu) menu.open = state?.isMenuOpen ?? false
-    if (state) navigation.scrollTop = state.scrollTop
+function restoreNavigation(navigation: HTMLElement, state: NavigationState): void {
+  const menu = findMenu(navigation)
+  if (menu) menu.open = state.isMenuOpen
+  listGroups(navigation).forEach((group, position) => {
+    group.open = state.openGroups[position] ?? group.open
   })
-  if (place) window.scrollTo({ ...place, behavior: 'instant' })
+  if (isBesideText(navigation)) makeRoom(navigation, state.scrollTop)
+  navigation.scrollTop = state.scrollTop
 }
 
 /**
- * Closes the menus of the page, as when it opens for the first time.
+ * Shows the page as people have left it. A carousel shows the item whose link they have followed.
+ *
+ * @param page - What the page was like.
  */
-export function closeMenus(): void {
-  restorePage({})
+export function restorePage({ link, navigations, place }: LeftPage): void {
+  findLink(link)
+    ?.closest('.carousel-item')
+    ?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+  listNavigations().forEach((navigation, position) => {
+    const state = navigations[position]
+    if (state) restoreNavigation(navigation, state)
+  })
+  window.scrollTo({ ...place, behavior: 'instant' })
 }
 
 /**
@@ -127,7 +162,7 @@ export function closeMenus(): void {
  * @param link - Link that they have followed, if it is known.
  */
 export function focusPlace(link: FoundLink | undefined): void {
-  const followedLink = link && listLinksTo(link.href)[link.position]
+  const followedLink = findLink(link)
   const texts = [...document.querySelectorAll<HTMLElement>(TEXTS)].filter(isInWindow)
   const place =
     followedLink && isInWindow(followedLink)

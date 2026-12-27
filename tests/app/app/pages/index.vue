@@ -24,6 +24,15 @@ const statute: LinkedFile = { format: 'PDF', bytes: 145_000 }
     <li><DbfLink to="/actions">Aktionen</DbfLink></li>
     <li><DbfLink to="/articles">Artikel</DbfLink></li>
     <li><DbfLink to="/instructions#android">Mehr Kontrast auf Android</DbfLink></li>
+    <li><DbfLink to="/carousel">Bilder</DbfLink></li>
+    <li><DbfLink to="/criteria">Erfolgskriterien</DbfLink></li>
+    <li><DbfLink to="/documents">Dokumente</DbfLink></li>
+    <li><DbfLink to="/drafts">Entwurf</DbfLink></li>
+    <li><DbfLink to="/editor">Texte bearbeiten</DbfLink></li>
+    <li><DbfLink to="/events">Termine</DbfLink></li>
+    <li><DbfLink to="/files">Dateien</DbfLink></li>
+    <li><DbfLink to="/progress">Fortschritt</DbfLink></li>
+    <li><DbfLink to="/selection">Auswahl</DbfLink></li>
   </DbfLinkList>
   <div class="actions">
     <DbfCallToAction to="/form">Melde dich an</DbfCallToAction>

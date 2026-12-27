@@ -17,6 +17,11 @@ import { readSpecifications } from './manual.ts'
 const NATIVE_PROPS = ['id', 'ariaDescribedby']
 
 /**
+ * Name of a constant with a default value that several components share.
+ */
+const CONSTANT = /^[A-Z_]+$/
+
+/**
  * Interfaces that the manual declares, by the name of their component.
  */
 const specifications = readSpecifications()
@@ -46,7 +51,8 @@ function isNative(prop: PropertyMeta): boolean {
 }
 
 /**
- * Tells whether two props take the same values, whatever the names of their types.
+ * Tells whether two props take the same values, whatever the names of their types. A type that depends on
+ * another prop, such as that of a model, counts with everything that it can be.
  *
  * @param prop - Prop of the component.
  * @param specified - The same prop in the manual.
@@ -54,10 +60,22 @@ function isNative(prop: PropertyMeta): boolean {
  */
 function takesSameValues(prop: PropertyMeta, specified: PropertyMeta): boolean {
   const types = checker.getProgram()!.getTypeChecker()
-  const [type, specifiedType] = [prop.getTypeObject(), specified.getTypeObject()]
+  const [ownType, specifiedType] = [prop.getTypeObject(), specified.getTypeObject()]
+  const type = types.getBaseConstraintOfType(ownType) ?? ownType
   return (
     types.isTypeAssignableTo(type, specifiedType) && types.isTypeAssignableTo(specifiedType, type)
   )
+}
+
+/**
+ * Reads the default value of a prop. If it stands in a constant, the doc comment of the prop tells it.
+ *
+ * @param prop - Prop of a component.
+ * @returns The value as code, or `undefined` without one.
+ */
+function readDefault({ default: value, tags }: PropertyMeta): string | undefined {
+  if (value === undefined || !CONSTANT.test(value)) return value
+  return tags.find(({ name }) => name === 'default')?.text?.replaceAll("'", '"')
 }
 
 /**
@@ -70,7 +88,7 @@ function takesSameValues(prop: PropertyMeta, specified: PropertyMeta): boolean {
  */
 function describeProp(prop: PropertyMeta, specified: PropertyMeta): string {
   const type = takesSameValues(prop, specified) ? specified.type : prop.type
-  const defaultValue = specified.default === undefined ? '' : ` = ${prop.default}`
+  const defaultValue = specified.default === undefined ? '' : ` = ${readDefault(prop)}`
   return `prop ${prop.name}${prop.required ? '' : '?'}: ${type}${defaultValue}`
 }
 

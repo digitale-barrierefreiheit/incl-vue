@@ -13,10 +13,11 @@ import {
   type Ref,
   type ShallowRef,
 } from 'vue'
+import { deriveNameId } from '../shared/named-parts.ts'
 import { useMovements } from './movements.ts'
 import { followReader } from './reader.ts'
 import { useSectionAddress } from './section-address.ts'
-import { deriveNameId, type SectionState } from './tab-sections.ts'
+import type { SectionState } from './tab-sections.ts'
 import { findParts } from './tabs-parts.ts'
 import { useTabsRoom } from './tabs-room.ts'
 import type { TabsState } from './tabs-state.ts'
@@ -29,10 +30,8 @@ export interface Tabs extends TabsState {
   hasScript: Ref<boolean>
   /** Tells how the section with an id shows. */
   stateOf: (id: string) => SectionState
-  /** Opens the section that people choose with its name, by a click or a key, which they may hold. */
-  choose: (id: string, isKeyHeld: boolean) => Promise<void>
-  /** Ends a choice with a key that people have held. */
-  releaseKey: () => void
+  /** Opens the section that people choose with its name, by a click or a key. */
+  choose: (id: string) => Promise<void>
   /** Shows a part of the page, if it stands in one of the sections. */
   reveal: (id: string | undefined) => Promise<void>
   /** Notes what people read now. */
@@ -59,7 +58,6 @@ export function useTabs(
   const state: TabsState = { selected, openId, areTabs, groupId }
   const address = useSectionAddress(reveal)
   const reader = followReader(frame, state, address.read)
-  let holdsKey = false
 
   /**
    * Finds the section in which a part of the page stands.
@@ -99,33 +97,16 @@ export function useTabs(
   }
 
   /**
-   * Opens the section that people choose with its name.
+   * Opens the section that people choose with its name, and lets the address name it.
    *
    * @param id - Id of the section.
-   * @param isKeyHeld - Whether they hold the key, and pass many sections with it.
    */
-  async function choose(id: string, isKeyHeld: boolean): Promise<void> {
+  async function choose(id: string): Promise<void> {
     selected.value = id
     await nextTick()
     document.getElementById(deriveNameId(id))?.focus()
-    holdsKey = isKeyHeld
-    if (!holdsKey) finishChoice()
-  }
-
-  /**
-   * Lets the address name the open section. Safari refuses to change it for every section that people pass.
-   */
-  function finishChoice(): void {
-    holdsKey = false
     if (openId.value !== undefined) address.write(openId.value)
     reader.noteChoice()
-  }
-
-  /**
-   * Ends a choice with a key that people have held.
-   */
-  function releaseKey(): void {
-    if (holdsKey) finishChoice()
   }
 
   /**
@@ -143,5 +124,5 @@ export function useTabs(
   useTabsRoom(frame, state, reader)
   useMovements(frame, reader.look)
   watch(openId, reader.startAnew, { flush: 'post' })
-  return { ...state, hasScript, stateOf, choose, releaseKey, reveal, look: reader.look }
+  return { ...state, hasScript, stateOf, choose, reveal, look: reader.look }
 }

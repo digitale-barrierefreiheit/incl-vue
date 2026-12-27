@@ -4,11 +4,12 @@
  * button can take the place of the radio buttons for two to four short answers.
  */
 import { computed, ref, useId } from 'vue'
+import { isInFilter } from '../shared/filter-fields.ts'
+import LabeledGroup from '../shared/LabeledGroup.vue'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { referTo } from '../shared/references.ts'
 import { SlotNodes } from '../shared/SlotNodes.ts'
 import DbfSegmentedButton from './DbfSegmentedButton.vue'
-import LabeledGroup from './LabeledGroup.vue'
 import { shareRadioChoices } from './radio-choices.ts'
 import { useChoices } from './use-choices.ts'
 
@@ -55,7 +56,7 @@ const {
  */
 const chosenValue = defineModel<string>({ default: '' })
 
-const slots = defineSlots<{
+defineSlots<{
   /** Radio buttons, or one segmented button. */
   default(): unknown
 }>()
@@ -75,10 +76,7 @@ shareRadioChoices({ chosenValue, name: computed(() => name ?? generatedName), se
 /**
  * The radio buttons in the slot and what the group has to know about them.
  */
-const { groupIds, nodes, choices, reasonIds, identifyChoice } = useChoices(
-  () => slots.default,
-  () => id,
-)
+const { groupIds, nodes, choices, reasonIds, identifyChoice } = useChoices(() => id)
 
 /**
  * Ids of the hint and the error message of the group.
@@ -91,6 +89,11 @@ const { hintId, errorId } = groupIds
 const holdsSegments = computed(() =>
   choices.value.some((choice) => choice.node.type === DbfSegmentedButton),
 )
+
+/**
+ * Whether the group belongs to a filter, in which nobody has to choose anything.
+ */
+const isFilter = isInFilter()
 
 /**
  * What the group says about itself.
@@ -116,7 +119,7 @@ const groupDescription = computed(() =>
     :optional="optional && !setting"
     :aria-describedby="groupDescription"
     :aria-invalid="Boolean(error)"
-    :aria-required="(!optional && !setting) || undefined"
+    :aria-required="!(optional || setting || isFilter) || undefined"
   >
     <SlotNodes v-if="holdsSegments" :nodes :attributes-of="identifyChoice" />
     <div v-else class="field-choices">

@@ -1,101 +1,188 @@
 /**
- * Keeps entries in view in a column that sticks to the window beside the text, and that scrolls by itself
- * because it is higher than the window: the marked entry and the one with the focus.
+ * Keeps entries of a navigation in view: in a column beside the text, which scrolls by itself, the current
+ * one with its whole group, and everywhere the one with the focus.
  *
  * @module
  */
-import { nextTick, onMounted, watch, type Ref, type ShallowRef } from 'vue'
-import { isShown } from './visibility.ts'
+import { onMounted, watch, type ShallowRef, type WatchSource } from 'vue'
+import { SMALLEST_MOVE } from '../shared/held-place.ts'
+import { isShown } from '../shared/visibility.ts'
+import { releaseHeight } from './column-height.ts'
+import { bringIntoColumn, makeRoom, measureStart } from './column.ts'
 
 /**
- * Property by which the CSS of the design system knows how much room a column has below its last entry.
+ * Part of a column in pixels from its beginning, however far it is scrolled.
  */
-const ROOM_PROPERTY = '--dbf-list-room'
-
-/**
- * Tells whether a navigation has more entries than it can show at once.
- *
- * @param navigation - Navigation, which may be a column with a largest height.
- * @returns Whether it scrolls by itself.
- */
-function scrollsByItself(navigation: HTMLElement): boolean {
-  return navigation.scrollHeight > navigation.clientHeight
+interface Part {
+  /** Where the part begins. */
+  start: number
+  /** Where the part ends. */
+  end: number
 }
 
 /**
- * Measures where a column stands at the start of the page, below the header. Further down it sticks to
- * the window.
+ * Measures where something stands in a column.
  *
- * @param column - Navigation that sticks to the window.
- * @returns The distance to the top of the page in pixels.
+ * @param column - Column beside the text.
+ * @param element - Entry, title, list or group in the column.
+ * @returns Its part of the column, with the room that the ring around the focus needs.
  */
-function measureStart(column: HTMLElement): number {
-  const { position } = column.style
-  column.style.position = 'static'
-  const start = column.getBoundingClientRect().top + window.scrollY
-  column.style.position = position
-  return start
+function measurePart(column: HTMLElement, element: Element): Part {
+  const beginning = column.getBoundingClientRect().top - column.scrollTop
+  const ring = parseFloat(getComputedStyle(column).paddingTop)
+  const { top, bottom } = element.getBoundingClientRect()
+  return { start: top - beginning - ring, end: bottom - beginning + ring }
 }
 
 /**
- * Makes room below the last entry of a column that does not fit into the window at the start of the page.
- * It stands lower there than later, so that its end lies below the window, and its last entries could not
- * get into view. The entries that people see stay in their place.
+ * Measures how much of a column people see at the start of the page, where it reaches below the window.
  *
- * @param column - Navigation that sticks to the window.
- * @param start - Where it stands at the start of the page.
+ * @param column - Column beside the text.
+ * @returns The height in pixels.
  */
-function makeRoom(column: HTMLElement, start: number): void {
-  const roomSoFar = parseFloat(column.style.getPropertyValue(ROOM_PROPERTY)) || 0
-  const endOfEntries = start + column.scrollHeight - roomSoFar
-  const wayToTheTop = Math.max(start - parseFloat(getComputedStyle(column).top), 0)
-  const room = endOfEntries > window.innerHeight ? wayToTheTop : 0
-  column.style.setProperty(ROOM_PROPERTY, `${room}px`)
+function measureSeen(column: HTMLElement): number {
+  return Math.min(column.clientHeight, window.innerHeight - measureStart(column))
 }
 
 /**
- * Scrolls a column to its marked entry if that is out of sight at the start of the page. Neither the page
- * nor the focus moves.
+ * Finds the marked entry of a navigation, or the title of a closed group with this entry.
  *
- * @param column - Navigation that sticks to the window.
- * @param start - Where it stands at the start of the page.
+ * @param navigation - Navigation of the page.
+ * @returns The entry or the title, or `undefined` without one.
  */
-function showMarkedEntry(column: HTMLElement, start: number): void {
-  const entry = [...column.querySelectorAll('[aria-current]')].filter(isShown).at(-1)
+function findCurrentEntry(navigation: HTMLElement): Element | undefined {
+  return [...navigation.querySelectorAll('[aria-current]')].filter(isShown).at(-1)
+}
+
+/**
+ * Finds the whole list in which something stands. A list inside another one is only a part of that.
+ *
+ * @param column - Column beside the text.
+ * @param element - Entry or group in the column.
+ * @returns The list, or `undefined` for a group that stands beside the lists.
+ */
+function findList(column: HTMLElement, element: Element): Element | undefined {
+  return [...column.querySelectorAll('.navigation-list')].find((list) => list.contains(element))
+}
+
+/**
+ * Finds what stands above the entries of a list.
+ *
+ * @param list - List in a column.
+ * @returns The title of the list, or the list itself without a title.
+ */
+function findTitle(list: Element): Element {
+  const title = list.previousElementSibling
+  return title?.matches('.navigation-title') ? title : list
+}
+
+/**
+ * Finds the place at which a column shows the whole group of an entry, or the whole list of an entry in no
+ * group. It is the first of three from which people see all of that: the beginning of the column, the title
+ * of the list and the title of the group. If the group is too high, the column goes on until people see the
+ * entry with one more below it.
+ *
+ * @param column - Column beside the text.
+ * @param entry - Current entry of the column.
+ * @returns How far to scroll the column, in pixels.
+ */
+function findPlace(column: HTMLElement, entry: Element): number {
+  const seen = measureSeen(column)
+  const group = entry.closest('.navigation-group')
+  const list = findList(column, group ?? entry)
+  const titles = [list && findTitle(list), group].filter((title) => !!title)
+  const starts = [0, ...titles.map((title) => measurePart(column, title).start)]
+  const { end } = measurePart(column, group ?? list ?? entry)
+  const placeOfAll = starts.find((start) => end - start <= seen)
+  if (placeOfAll !== undefined) return placeOfAll
+  const current = measurePart(column, entry)
+  const placeOfEntry = current.end + entry.getBoundingClientRect().height - seen
+  return Math.min(Math.max(starts.at(-1)!, placeOfEntry), current.start)
+}
+
+/**
+ * Tells whether people have a column under their pointer and see its current entry. It must not move then,
+ * or the entry would slip away that they have just clicked.
+ *
+ * @param column - Column beside the text.
+ * @param entry - Current entry of the column.
+ * @returns Whether the column has to stay where it is.
+ */
+function isInUse(column: HTMLElement, entry: Element): boolean {
+  const { start, end } = measurePart(column, entry)
+  const isAbove = start <= column.scrollTop - SMALLEST_MOVE
+  const isBelow = end >= column.scrollTop + measureSeen(column) + SMALLEST_MOVE
+  return column.matches(':hover') && !isAbove && !isBelow
+}
+
+/**
+ * Shows the current entry of a column. A page is marked when it opens, a section while people read; so the
+ * column moves for a section only if it has to.
+ *
+ * @param column - Column beside the text.
+ */
+function showCurrentEntry(column: HTMLElement): void {
+  const entry = findCurrentEntry(column)
   if (!entry) return
-  const { top, height } = entry.getBoundingClientRect()
-  const place = top - column.getBoundingClientRect().top
-  const shownHeight = Math.min(column.clientHeight, Math.max(window.innerHeight - start, 0))
-  const lowestPlace = shownHeight - height
-  if (place < 0 || place > lowestPlace) column.scrollTop += place - lowestPlace / 2
+  if (entry.getAttribute('aria-current') === 'location') {
+    bringIntoColumn(column, entry, entry.getBoundingClientRect().height)
+  } else if (!isInUse(column, entry)) {
+    column.scrollTop = findPlace(column, entry)
+  }
 }
 
 /**
- * Shows the marked entry of the navigation that is being set up when the page opens, and whenever another
- * entry is marked, if the navigation is a column that sticks to the window.
+ * Shows the current entry of the navigation that is being set up as soon as it stands beside the text, and
+ * whenever another page opens or another entry is marked. When the fonts of the page arrive after that,
+ * entries may get lower. So the column then starts anew, unless people already use it.
  *
  * @param navigation - The navigation.
- * @param current - What changes as soon as another entry is marked.
+ * @param isBesideText - Whether it stands beside the text.
+ * @param changes - What changes with another page or another entry.
  */
 export function useEntryInView(
   navigation: Readonly<ShallowRef<HTMLElement | null>>,
-  current: Ref<unknown>,
+  isBesideText: Readonly<ShallowRef<boolean>>,
+  changes: WatchSource[],
 ): void {
+  let place = 0
+
   /**
-   * Makes room for the entries and shows the marked one.
+   * Shows the current entry, if the navigation stands beside the text.
    */
-  function arrangeEntries(): void {
+  function start(): void {
     const column = navigation.value
-    if (!column || getComputedStyle(column).position !== 'sticky') return
-    const start = measureStart(column)
-    makeRoom(column, start)
-    if (scrollsByItself(column)) showMarkedEntry(column, start)
+    if (!column || !isBesideText.value) return
+    releaseHeight(column)
+    makeRoom(column)
+    showCurrentEntry(column)
+    place = column.scrollTop
   }
 
-  onMounted(() => {
-    watch(current, arrangeEntries, { flush: 'post' })
-    void nextTick(arrangeEntries)
-  })
+  /**
+   * Shows the current entry once more, unless people have scrolled the column or have the pointer or the
+   * focus in it.
+   */
+  function startAnew(): void {
+    const column = navigation.value
+    const isUsed =
+      column?.scrollTop !== place ||
+      column.matches(':hover') ||
+      column.contains(document.activeElement)
+    if (!isUsed) start()
+  }
+
+  watch(changes, start, { flush: 'post' })
+  watch(
+    isBesideText,
+    () => {
+      start()
+      const focused = document.activeElement
+      if (navigation.value?.contains(focused)) focused!.scrollIntoView({ block: 'nearest' })
+    },
+    { flush: 'post' },
+  )
+  onMounted(() => void document.fonts?.ready.then(startAnew))
 }
 
 /**
@@ -106,6 +193,7 @@ export function useEntryInView(
  */
 export function showFocusedEntry({ target, currentTarget }: FocusEvent): void {
   const entry = target as HTMLElement
-  if (!scrollsByItself(currentTarget as HTMLElement) || !entry.matches(':focus-visible')) return
-  entry.scrollIntoView({ block: 'nearest' })
+  const { scrollHeight, clientHeight } = currentTarget as HTMLElement
+  const scrollsByItself = scrollHeight > clientHeight
+  if (scrollsByItself && entry.matches(':focus-visible')) entry.scrollIntoView({ block: 'nearest' })
 }

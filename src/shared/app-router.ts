@@ -52,6 +52,8 @@ export interface AppRouter {
       replace: (location: string) => void
     }
   }
+  /** Waits until the router has opened its first page, whose parts it may have to load. */
+  isReady: () => Promise<void>
   /** Calls a function whenever the router has opened a page, or has failed to do so. */
   afterEach: (callback: (to: AppRoute, from: AppRoute, failure?: unknown) => void) => () => void
 }

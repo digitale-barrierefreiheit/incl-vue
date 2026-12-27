@@ -20,7 +20,7 @@ describe('DbfNotice', () => {
         </DbfNotice>`),
     ).toBe(
       canonicalize(`
-        <div role="alert">
+        <div aria-live="assertive">
           <div class="notice notice-error">
             <p class="notice-label">Fehler</p>
             <p class="notice-title">Der Antrag wurde nicht gesendet.</p>
@@ -68,28 +68,28 @@ describe('DbfNotice', () => {
 
   it('tells nobody about itself unless the app wants it', () => {
     const example = mountExample('<DbfNotice type="info">Text</DbfNotice>')
-    expect(example.find('[role]').exists()).toBe(false)
+    expect(example.find('[aria-live], [role]').exists()).toBe(false)
   })
 
-  it.each([
-    ['polite', 'status'],
-    ['assertive', 'alert'],
-  ])('appears in a %s region that stays on the page', async (live, role) => {
-    const isOpen = ref(false)
-    const example = mountExample(
-      `<DbfNotice v-model:open="isOpen" type="error" live="${live}">Text</DbfNotice>`,
-      { isOpen },
-    )
-    const region = example.get(`[role="${role}"]`)
-    expect(region.element.childElementCount).toBe(0)
-    isOpen.value = true
-    await nextTick()
-    expect(region.get('.notice').text()).toContain('Text')
-    isOpen.value = false
-    await nextTick()
-    expect(example.get(`[role="${role}"]`).element).toBe(region.element)
-    expect(region.element.childElementCount).toBe(0)
-  })
+  it.each(['polite', 'assertive'])(
+    'appears in a %s region that stays on the page',
+    async (live) => {
+      const isOpen = ref(false)
+      const example = mountExample(
+        `<DbfNotice v-model:open="isOpen" type="error" live="${live}">Text</DbfNotice>`,
+        { isOpen },
+      )
+      const region = example.get(`[aria-live="${live}"]`)
+      expect(region.element.childElementCount).toBe(0)
+      isOpen.value = true
+      await nextTick()
+      expect(region.get('.notice').text()).toContain('Text')
+      isOpen.value = false
+      await nextTick()
+      expect(example.get(`[aria-live="${live}"]`).element).toBe(region.element)
+      expect(region.element.childElementCount).toBe(0)
+    },
+  )
 
   it.each([
     ['title', '', '.notice-title'],

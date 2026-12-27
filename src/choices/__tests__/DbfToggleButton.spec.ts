@@ -7,6 +7,8 @@
 import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
 import { canonicalize, mountExample, renderExample } from '../../__tests__/examples.ts'
+import { standInForPopovers } from '../../__tests__/popovers.ts'
+import { readTooltip } from '../../__tests__/tooltips.ts'
 import { expectWarning } from '../../__tests__/warnings.ts'
 
 describe('DbfToggleButton', () => {
@@ -42,6 +44,17 @@ describe('DbfToggleButton', () => {
       '<DbfToggleButton icon="captions" hide-label>Untertitel</DbfToggleButton>',
     )
     expect(example.get('.visually-hidden').text()).toBe('Untertitel')
+  })
+
+  describe('in a browser that knows popovers', () => {
+    standInForPopovers()
+
+    it('shows its label to everyone who points at a symbol without a word', () => {
+      const example = mountExample(
+        '<DbfToggleButton icon="captions" hide-label>Untertitel</DbfToggleButton>',
+      )
+      expect(readTooltip(example.get('label').element)).toBe('Untertitel')
+    })
   })
 
   it('shows no check mark if the app hides it', () => {

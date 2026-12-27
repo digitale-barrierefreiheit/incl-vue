@@ -4,6 +4,7 @@
  *
  * @module
  */
+import { hasModifier } from '../shared/modifier-keys.ts'
 
 /**
  * Tells whether someone moves on with the Tab key alone, and nothing else has answered the key.
@@ -11,8 +12,8 @@
  * @param event - Key that someone presses.
  * @returns Whether the focus is about to move on.
  */
-function movesOn({ key, defaultPrevented, ctrlKey, altKey, metaKey }: KeyboardEvent): boolean {
-  return key === 'Tab' && !defaultPrevented && !ctrlKey && !altKey && !metaKey
+function movesOn(event: KeyboardEvent): boolean {
+  return event.key === 'Tab' && !event.defaultPrevented && !hasModifier(event)
 }
 
 /**

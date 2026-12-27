@@ -3,11 +3,11 @@
  * Group of switches: settings that belong together, such as those of a video.
  */
 import { warnWhen } from '../shared/developer-warnings.ts'
+import LabeledGroup from '../shared/LabeledGroup.vue'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { isPropMixed } from '../shared/node-props.ts'
 import { referTo } from '../shared/references.ts'
 import { SlotNodes } from '../shared/SlotNodes.ts'
-import LabeledGroup from './LabeledGroup.vue'
 import { useChoices } from './use-choices.ts'
 
 const {
@@ -33,7 +33,7 @@ const {
   }
 >()
 
-const slots = defineSlots<{
+defineSlots<{
   /** Switches of the group. */
   default(): unknown
 }>()
@@ -41,10 +41,7 @@ const slots = defineSlots<{
 /**
  * The switches in the slot and what the group has to know about them.
  */
-const { groupIds, nodes, reasonIds, identifyChoice } = useChoices(
-  () => slots.default,
-  () => undefined,
-)
+const { groupIds, nodes, reasonIds, identifyChoice } = useChoices(() => undefined)
 
 /**
  * Ids of the hint and the error message of the group, which never shows one: a setting is no question

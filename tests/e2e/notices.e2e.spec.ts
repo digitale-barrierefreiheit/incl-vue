@@ -6,6 +6,8 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test'
 import { openPage, test, waitForDrawing } from './pages.ts'
+import { clickInPlace } from './places.ts'
+import { holdKey, waitForNextClick } from './presses.ts'
 
 /**
  * Window of a phone. A notice below the button of the form appears outside of it.
@@ -289,5 +291,40 @@ test.describe('when a notice appears by itself', () => {
     await expect(page.locator('.notice')).toBeHidden()
     await expect(email).toBeFocused()
     await expect(email).toBeInViewport({ ratio: 0.99 })
+  })
+})
+
+test.describe('in the place of a date that people have deleted', () => {
+  test('the notice has the focus, and nothing else is deleted with a double click', async ({
+    page,
+  }) => {
+    await openPage(page, '/events')
+    await page.getByRole('button', { name: 'Stammtisch löschen' }).dblclick()
+    const title = page.getByRole('heading', { name: 'Der Termin „Stammtisch“ ist gelöscht.' })
+    await expect(title).toBeFocused()
+    await expect(title).toBeInViewport({ ratio: 0.99 })
+    await expect(page.locator('.notice')).toHaveCount(1)
+    await expect(page.getByRole('link', { name: 'Schulung' })).toBeVisible()
+  })
+
+  test('people take the date back, and a held Enter key does not open it', async ({ page }) => {
+    await openPage(page, '/events')
+    await page.getByRole('button', { name: 'Stammtisch löschen' }).press('Enter')
+    await page.getByRole('button', { name: 'Rückgängig machen' }).focus()
+    await holdKey(page, 'Enter')
+    await expect(page.getByRole('link', { name: 'Stammtisch' })).toBeFocused()
+    await expect(page.locator('.notice')).toHaveCount(0)
+    expect(new URL(page.url()).search).toBe('')
+  })
+
+  test('a click counts again after a moment', async ({ page }) => {
+    await openPage(page, '/events')
+    await page.getByRole('button', { name: 'Stammtisch löschen' }).click()
+    const undo = page.getByRole('button', { name: 'Rückgängig machen' })
+    await clickInPlace(undo)
+    await expect(undo).toBeVisible()
+    await waitForNextClick(page)
+    await clickInPlace(undo)
+    await expect(page.getByRole('link', { name: 'Stammtisch' })).toBeFocused()
   })
 })

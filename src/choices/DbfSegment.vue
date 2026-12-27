@@ -4,8 +4,9 @@
  * button, which shows its hint.
  */
 import { useControlIds } from '../shared/control-ids.ts'
+import { ControlLabel } from '../shared/ControlLabel.ts'
 import type { ControlAttributes } from '../shared/native-attributes.ts'
-import { ChoiceLabel } from './ChoiceLabel.ts'
+import { useTooltips } from '../tooltips/use-tooltips.ts'
 import { switchOnEnter } from './enter-key.ts'
 import { useRadioChoices } from './radio-choices.ts'
 
@@ -26,7 +27,7 @@ const {
     /** Name of a symbol before the label, such as `mail`. */
     icon?: string
     /**
-     * Whether only the symbol is visible. Screen readers still read the label.
+     * Whether only the symbol is visible. Screen readers still read the label, and a tooltip shows it.
      *
      * @default false
      */
@@ -57,6 +58,8 @@ const { chosenValue, name } = useRadioChoices()
  * Id of the input.
  */
 const { controlId } = useControlIds(() => id)
+
+useTooltips()
 </script>
 
 <template>
@@ -73,6 +76,6 @@ const { controlId } = useControlIds(() => id)
       @keydown="switchOnEnter"
     />
     <span v-if="icon" :class="`icon icon-${icon}`" aria-hidden="true"></span>
-    <ChoiceLabel :visually-hidden="hideLabel"><slot /></ChoiceLabel>
+    <ControlLabel :visually-hidden="hideLabel"><slot /></ControlLabel>
   </label>
 </template>

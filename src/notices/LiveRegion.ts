@@ -11,16 +11,9 @@ import { h, type FunctionalComponent } from 'vue'
 export type Liveness = 'off' | 'polite' | 'assertive'
 
 /**
- * Role of a region for every kind of new content.
- */
-const ROLES: Record<Exclude<Liveness, 'off'>, string> = {
-  polite: 'status',
-  assertive: 'alert',
-}
-
-/**
  * Puts its slot into a region that stays on the page without content, because screen readers only
- * notice changes in an element that they know.
+ * notice changes in an element that they know. It has no role: with one, some screen readers read out only a
+ * part of the content.
  *
  * @param props - What the component needs to know.
  * @param props.live - How screen readers learn about new content.
@@ -33,7 +26,7 @@ export const LiveRegion: FunctionalComponent<{
   live: Liveness
 }> = ({ live }, { slots }) => {
   const content = slots.default?.() ?? []
-  return live === 'off' ? content[0] : h('div', { role: ROLES[live] }, content)
+  return live === 'off' ? content[0] : h('div', { 'aria-live': live }, content)
 }
 
 LiveRegion.props = ['live']

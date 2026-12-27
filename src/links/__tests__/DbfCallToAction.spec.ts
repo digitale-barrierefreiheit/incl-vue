@@ -48,6 +48,19 @@ describe('DbfCallToAction', () => {
     )
   })
 
+  it('keeps its symbol at the end, although it is narrow', () => {
+    expect(
+      renderExample(
+        '<DbfCallToAction to="/marke/farben" icon-at-end>Farben finden</DbfCallToAction>',
+      ),
+    ).toBe(
+      canonicalize(
+        `<a class="call-to-action call-to-action-icon-at-end"
+          href="/marke/farben"><span>Farben finden</span></a>`,
+      ),
+    )
+  })
+
   it('says that people sign in on another website', () => {
     expect(
       renderExample(`

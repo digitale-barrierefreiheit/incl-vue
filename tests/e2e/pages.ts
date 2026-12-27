@@ -6,21 +6,33 @@
 import { test as base, expect, type Page } from '@playwright/test'
 
 /**
- * Paths of all pages of the test app; with `?sent` the form comes from the server with its errors.
+ * Paths of all pages of the test app; with `?sent` a form comes from the server with its errors.
  */
 export const PATHS = [
   '/',
   '/actions',
   '/application',
   '/articles?page=5',
+  '/carousel',
+  '/criteria?suche=Fokus&stufe=AA',
+  '/documents?page=2',
+  '/drafts',
+  '/drafts?idle',
+  '/editor',
+  '/events',
   '/form',
   '/form?sent',
   '/guide',
   '/guide/zahlen',
   '/instructions',
   '/notifications',
+  '/progress',
   '/questions',
+  '/selection',
+  '/selection?sent',
   '/settings',
+  '/files',
+  '/files?paper=impact',
 ]
 
 /**

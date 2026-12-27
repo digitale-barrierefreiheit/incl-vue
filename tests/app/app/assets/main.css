@@ -8,5 +8,17 @@
     & > .navigation:has(+ main) {
       @apply lg:navigation-beside;
     }
+
+    & > main:has(> .navigation) {
+      @apply 2xl:grid 2xl:grid-cols-[1fr_16rem] 2xl:gap-x-12;
+
+      & > * {
+        @apply 2xl:col-start-1;
+      }
+
+      & > .navigation {
+        @apply 2xl:col-start-2 2xl:row-span-60 2xl:row-start-1 2xl:navigation-beside;
+      }
+    }
   }
 }

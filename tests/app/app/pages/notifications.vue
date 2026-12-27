@@ -24,10 +24,18 @@ const includesWeekend = ref(true)
  * How often messages arrive.
  */
 const frequency = ref('taeglich')
+
+/**
+ * How many notifications people have not read yet.
+ */
+const unread = useState<number>('unread')
 </script>
 
 <template>
   <h1>Benachrichtigungen</h1>
+  <div class="actions">
+    <DbfButton variant="secondary" @click="unread = 0">Alle als gelesen markieren</DbfButton>
+  </div>
   <DbfSwitchGroup legend="Wege" switches-at-end>
     <DbfSwitch v-model="sendsEmails" show-check-mark>E-Mail</DbfSwitch>
     <DbfSwitch v-model="usesTelephone" show-check-mark>Telefon</DbfSwitch>

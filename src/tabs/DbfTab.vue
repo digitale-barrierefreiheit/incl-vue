@@ -3,8 +3,9 @@
  * Section of Tabs: a heading that is clear without the name of the section, and what stands below it.
  */
 import { computed } from 'vue'
+import { deriveNameId } from '../shared/named-parts.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
-import { deriveNameId, useTabSections, type SectionState } from './tab-sections.ts'
+import { useTabSections, type SectionState } from './tab-sections.ts'
 
 const { id, title } = defineProps<
   ElementAttributes & {

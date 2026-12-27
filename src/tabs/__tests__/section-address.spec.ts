@@ -135,20 +135,22 @@ describe('the address of a page with Tabs', () => {
     expect(window.history.state).toEqual({ steps: 3 })
   })
 
-  it('names only the last section while people hold a key', async () => {
+  it('names the next section once, however long people hold a key', async () => {
     await openPage('/')
     findName('Mac').focus()
     for (const repeat of [false, true, true]) {
-      document.activeElement!.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, repeat }),
-      )
+      const press = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        bubbles: true,
+        cancelable: true,
+        repeat,
+      })
+      document.activeElement!.dispatchEvent(press)
+      expect(press.defaultPrevented).toBe(true)
       await flushPromises()
+      expect(listOpenSections()).toEqual(['android'])
+      expect(window.location.hash).toBe('#android')
     }
-    expect(listOpenSections()).toEqual(['mac'])
-    expect(window.location.hash).toBe('#android')
-    document.activeElement!.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }))
-    await flushPromises()
-    expect(window.location.hash).toBe('#mac')
   })
 
   it.each([

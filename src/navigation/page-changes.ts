@@ -7,11 +7,12 @@
 import { getCurrentInstance, nextTick, onMounted } from 'vue'
 import { useRoutedApp, type AppRoute, type AppRouter } from '../shared/app-router.ts'
 import { readSectionId } from '../shared/page-address.ts'
-import { closeMenus, focusPlace, restorePage, type LeftPage } from './left-page.ts'
-import { rememberPages } from './page-memory.ts'
+import { findSectionTitle } from '../shared/section-title.ts'
+import { focusText } from '../shared/text-focus.ts'
+import { focusPlace, restorePage, type LeftPage } from './left-page.ts'
+import { announceNewPage } from './new-page.ts'
+import { rememberPages, type Arrival } from './page-memory.ts'
 import { watchPageTitle } from './page-title.ts'
-import { findSectionTitle } from './section-title.ts'
-import { focusText } from './text-focus.ts'
 
 /**
  * Routers whose pages are followed already, because an app has several navigations.
@@ -55,7 +56,7 @@ export function beginPage(
   hash: string,
   focusedBefore: Element | null,
 ): void {
-  closeMenus()
+  announceNewPage()
   const beginning = findSectionTitle(readSectionId(hash)) ?? title
   if (beginning && isFocusFree(focusedBefore)) focusText(beginning)
 }
@@ -75,10 +76,18 @@ function afterScrolling(callback: () => void): void {
  *
  * @param page - What the page was like. After the app was loaded anew, only the router knows its place.
  * @param focusedBefore - Element that had the focus when the page changed.
+ * @param isStillThere - Whether nobody has left the page again, as with a second „Zurück“ right after the
+ *   first one.
  */
-function returnToPage(page: LeftPage | undefined, focusedBefore: Element | null): void {
-  restorePage(page ?? {})
+function returnToPage(
+  page: LeftPage | undefined,
+  focusedBefore: Element | null,
+  isStillThere: () => boolean,
+): void {
+  if (page) restorePage(page)
+  else announceNewPage()
   afterScrolling(() => {
+    if (!isStillThere()) return
     if (page) restorePage(page)
     if (isFocusFree(focusedBefore)) focusPlace(page?.link)
   })
@@ -92,6 +101,7 @@ function returnToPage(page: LeftPage | undefined, focusedBefore: Element | null)
  */
 function followPages(router: AppRouter, signal: AbortSignal): void {
   const goOn = rememberPages(router, signal)
+  let latestArrival: Arrival | undefined
   let titleWatch: MutationObserver | undefined
 
   /**
@@ -104,16 +114,19 @@ function followPages(router: AppRouter, signal: AbortSignal): void {
    */
   function changePage(to: AppRoute, from: AppRoute, failure?: unknown): void {
     if (failure) return
-    const { hasReturned, leftPage } = goOn()
+    const arrival = goOn()
+    const { hasReturned, leftPage } = arrival
     const focusedBefore = document.activeElement
+    const isStillThere = (): boolean => arrival === latestArrival
+    latestArrival = arrival
     if (leadsToOtherPage(to, from)) {
       titleWatch?.disconnect()
       titleWatch = watchPageTitle((title) => {
-        if (hasReturned) returnToPage(leftPage, focusedBefore)
+        if (hasReturned) returnToPage(leftPage, focusedBefore, isStillThere)
         else void nextTick(() => beginPage(title, to.hash, focusedBefore))
       })
     } else if (hasReturned && leftPage) {
-      requestAnimationFrame(() => returnToPage(leftPage, focusedBefore))
+      requestAnimationFrame(() => returnToPage(leftPage, focusedBefore, isStillThere))
     }
   }
 

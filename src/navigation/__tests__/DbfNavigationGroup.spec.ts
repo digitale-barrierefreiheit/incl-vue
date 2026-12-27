@@ -10,6 +10,7 @@ import type { Router } from 'vue-router'
 import { mountExample } from '../../__tests__/examples.ts'
 import { openRouter } from '../../__tests__/routers.ts'
 import { openServerPage } from '../../__tests__/server-pages.ts'
+import { clickTitle, listOpenGroups } from './groups.ts'
 
 /**
  * Column with two groups, of which the first one may have a model.
@@ -30,16 +31,6 @@ function writeColumn(model = ''): string {
 }
 
 /**
- * Finds out which groups are open.
- *
- * @param page - Element around the navigation.
- * @returns The titles of the open groups.
- */
-function listOpenGroups(page: Element): (string | null)[] {
-  return [...page.querySelectorAll('details[open] > summary')].map((title) => title.textContent)
-}
-
-/**
  * Shows the column in an app that has already opened a page.
  *
  * @param router - Router of the app.
@@ -53,29 +44,26 @@ async function openColumn(router: Router, model?: string, open = ref(false)): Pr
   return column
 }
 
-/**
- * Clicks on the title of a group and waits until the browser has told that the group has opened or
- * closed.
- *
- * @param group - Group to open or to close.
- */
-async function clickTitle(group: HTMLDetailsElement): Promise<void> {
-  const hasToggled = new Promise((resolve) =>
-    group.addEventListener('toggle', resolve, { once: true }),
-  )
-  group.querySelector('summary')!.click()
-  await hasToggled
-  await nextTick()
-}
-
 describe('DbfNavigationGroup', () => {
   it('opens when its page opens, and closes no other group', async () => {
     const router = await openRouter('/komponenten')
-    const column = await openColumn(router)
-    expect(listOpenGroups(column.element.parentElement!)).toEqual(['Komponenten'])
+    await openColumn(router)
+    expect(listOpenGroups()).toEqual(['Komponenten'])
     await router.push('/marke')
     await flushPromises()
-    expect(listOpenGroups(column.element.parentElement!)).toEqual(['Marke', 'Komponenten'])
+    expect(listOpenGroups()).toEqual(['Marke', 'Komponenten'])
+  })
+
+  it('opens again with another of its pages, although someone has closed it', async () => {
+    const router = await openRouter('/marke')
+    const column = await openColumn(router)
+    await clickTitle(column.get('details').element)
+    await router.push('/marke?ansicht=liste#logo')
+    await flushPromises()
+    expect(listOpenGroups()).toEqual([])
+    await router.push('/marke/logo')
+    await flushPromises()
+    expect(listOpenGroups()).toEqual(['Marke'])
   })
 
   it('closes with a click, although it holds the current page, and keeps its mark', async () => {
@@ -91,15 +79,15 @@ describe('DbfNavigationGroup', () => {
   it('leaves it to the app whether it is open, as soon as the app has a model for it', async () => {
     const open = ref(false)
     const router = await openRouter('/marke')
-    const column = await openColumn(router, 'v-model:open="open"', open)
-    expect(listOpenGroups(column.element.parentElement!)).toEqual([])
+    await openColumn(router, 'v-model:open="open"', open)
+    expect(listOpenGroups()).toEqual([])
     await router.push('/komponenten')
     await router.push('/marke')
     await flushPromises()
-    expect(listOpenGroups(column.element.parentElement!)).toEqual(['Komponenten'])
+    expect(listOpenGroups()).toEqual(['Komponenten'])
     open.value = true
     await nextTick()
-    expect(listOpenGroups(column.element.parentElement!)).toEqual(['Marke', 'Komponenten'])
+    expect(listOpenGroups()).toEqual(['Marke', 'Komponenten'])
   })
 
   it('tells its model when someone opens it', async () => {

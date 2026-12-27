@@ -29,16 +29,12 @@ export interface GroupChoices {
 /**
  * Reads the choices of the group that is being set up.
  *
- * @param getSlot - Returns the slot with the choices.
  * @param getFirstAvailableId - Returns the id that the app gives to the first available choice.
  * @returns The group with its choices.
  */
-export function useChoices(
-  getSlot: () => (() => unknown) | undefined,
-  getFirstAvailableId: () => string | undefined,
-): GroupChoices {
+export function useChoices(getFirstAvailableId: () => string | undefined): GroupChoices {
   const groupIds = useControlIds(() => undefined)
-  const nodes = useSlotNodes(getSlot)
+  const nodes = useSlotNodes()
   const choices = computed(() =>
     listChoices(nodes.value, {
       groupId: groupIds.controlId.value,

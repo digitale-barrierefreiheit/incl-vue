@@ -20,6 +20,11 @@ const isGuide = computed(() => route.path.startsWith('/guide'))
  * Title of the page in the guide, if it is one.
  */
 const topicTitle = computed(() => findTopic(route.params.topic)?.title)
+
+/**
+ * How many notifications people have not read yet.
+ */
+const unread = useState('unread', () => 3)
 </script>
 
 <template>
@@ -49,12 +54,18 @@ const topicTitle = computed(() => findTopic(route.params.topic)?.title)
     <DbfNavigation v-if="isGuide" label="Kapitel" secondary menu-title="Kapitel">
       <DbfNavigationList>
         <DbfNavigationLink to="/guide">Alle Themen</DbfNavigationLink>
+        <li v-for="{ title, topics } in CHAPTERS" :key="title">
+          <DbfNavigationGroup :title>
+            <DbfNavigationLink
+              v-for="topic in topics"
+              :key="topic.slug"
+              :to="`/guide/${topic.slug}`"
+            >
+              {{ topic.title }}
+            </DbfNavigationLink>
+          </DbfNavigationGroup>
+        </li>
       </DbfNavigationList>
-      <DbfNavigationGroup v-for="{ title, topics } in CHAPTERS" :key="title" :title>
-        <DbfNavigationLink v-for="topic in topics" :key="topic.slug" :to="`/guide/${topic.slug}`">
-          {{ topic.title }}
-        </DbfNavigationLink>
-      </DbfNavigationGroup>
     </DbfNavigation>
     <main id="inhalt" class="stack" tabindex="-1">
       <NuxtPage />
@@ -63,7 +74,9 @@ const topicTitle = computed(() => findTopic(route.params.topic)?.title)
   <footer class="page-content">
     <DbfNavigation label="Rechtliches" row secondary>
       <DbfNavigationList>
-        <DbfNavigationLink to="/notifications">Benachrichtigungen</DbfNavigationLink>
+        <DbfNavigationLink to="/notifications">
+          Benachrichtigungen<DbfBadgeCount :count="unread" hidden-text="neue" />
+        </DbfNavigationLink>
         <DbfNavigationLink to="https://digitale-barrierefreiheit.org/legal-notice">
           Impressum
         </DbfNavigationLink>

@@ -4,9 +4,10 @@
  * @module
  */
 import { h, type FunctionalComponent } from 'vue'
+import { isInFilter } from './filter-fields.ts'
 
 /**
- * Shows the words of a label and marks them if nobody has to answer.
+ * Shows the words of a label and marks them if nobody has to answer. In a filter, every field would have the mark.
  *
  * @param props - What the component shows.
  * @param props.words - Words of the label.
@@ -19,6 +20,8 @@ export const LabelWords: FunctionalComponent<{
   /** Whether people may leave the question unanswered. */
   optional: boolean
 }> = ({ words, optional }) =>
-  optional ? [words, ' ', h('span', { class: 'field-optional' }, '(freiwillig)')] : words
+  optional && !isInFilter()
+    ? [words, ' ', h('span', { class: 'field-optional' }, '(freiwillig)')]
+    : words
 
 LabelWords.props = ['words', 'optional']

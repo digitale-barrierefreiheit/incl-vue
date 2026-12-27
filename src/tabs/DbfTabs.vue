@@ -4,12 +4,12 @@
  * different devices. Where the names of the sections have no room beside each other, they are links above all
  * sections.
  */
-import { computed, toRef, useTemplateRef } from 'vue'
+import { computed, toRef, useTemplateRef, type Ref } from 'vue'
 import { warnWhen } from '../shared/developer-warnings.ts'
 import type { SectionHeadingLevel } from '../shared/heading.ts'
+import { listNamedParts } from '../shared/named-parts.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { useSlotNodes } from '../shared/use-slot-nodes.ts'
-import { listSections } from './sections-in-slot.ts'
 import { shareTabSections } from './tab-sections.ts'
 import TabNames from './TabNames.vue'
 import { useTabs } from './use-tabs.ts'
@@ -28,9 +28,9 @@ const { label, headingLevel } = defineProps<
  * an app names there shows only after the scripts have arrived. Where all sections stand below one another, it
  * keeps the last one that was open.
  */
-const selected = defineModel<string>()
+const selected: Ref<string | undefined> = defineModel<string>({ default: undefined as never })
 
-const slots = defineSlots<{
+defineSlots<{
   /** Two to four sections. */
   default(): unknown
 }>()
@@ -53,12 +53,12 @@ const frame = useTemplateRef<HTMLElement>('frame')
 /**
  * What stands in the Tabs.
  */
-const content = useSlotNodes(() => slots.default)
+const content = useSlotNodes()
 
 /**
  * The sections with their names.
  */
-const sections = computed(() => listSections(content.value))
+const sections = computed(() => listNamedParts(content.value))
 
 /**
  * Ids of the sections.
@@ -68,7 +68,7 @@ const sectionIds = computed(() => sections.value.map(({ id }) => id))
 /**
  * What the Tabs show, and what they do.
  */
-const { areTabs, hasScript, openId, stateOf, choose, releaseKey, reveal, look } = useTabs(
+const { areTabs, hasScript, openId, stateOf, choose, reveal, look } = useTabs(
   frame,
   sectionIds,
   selected,
@@ -88,7 +88,7 @@ warnWhen(
 
 <template>
   <div ref="frame" class="tabs" :data-has-script="hasScript ? '' : undefined" @focusin="look">
-    <TabNames :label :sections :are-tabs :open-id @choose="choose" @release="releaseKey" />
+    <TabNames :label :sections :are-tabs :open-id @choose="choose" />
     <slot />
   </div>
 </template>

@@ -30,16 +30,6 @@ export interface TabSections {
 const TAB_SECTIONS: InjectionKey<TabSections> = Symbol('tab sections')
 
 /**
- * Derives the id of a name from that of its section, so that each of them can refer to the other.
- *
- * @param sectionId - Id of the section.
- * @returns Id of the link or tab with the name.
- */
-export function deriveNameId(sectionId: string): string {
-  return `${sectionId}-tab`
-}
-
-/**
  * Shares with the sections inside the Tabs that are being set up what they have in common.
  *
  * @param sections - What the sections have in common.

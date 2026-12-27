@@ -64,6 +64,15 @@ export const CHAPTERS: Chapter[] = [
       { slug: 'bilder', title: 'Bilder' },
     ],
   },
+  {
+    title: 'Bedienen',
+    topics: [
+      { slug: 'tastatur', title: 'Tastatur' },
+      { slug: 'zielgroesse', title: 'Zielgröße' },
+      { slug: 'sprachsteuerung', title: 'Sprachsteuerung' },
+      { slug: 'gesten', title: 'Gesten' },
+    ],
+  },
 ]
 
 /**

@@ -4,11 +4,11 @@
  * stands in a checkbox group.
  */
 import { useControlIds } from '../shared/control-ids.ts'
+import { ControlLabel } from '../shared/ControlLabel.ts'
 import { warnWhen } from '../shared/developer-warnings.ts'
 import type { ControlAttributes } from '../shared/native-attributes.ts'
 import { referTo } from '../shared/references.ts'
 import { useCheckedModel } from './checked-values.ts'
-import { ChoiceLabel } from './ChoiceLabel.ts'
 
 defineOptions({ inheritAttrs: false })
 
@@ -72,7 +72,7 @@ warnWhen(() => disabled && !hint, 'A disabled checkbox needs a `hint` that says 
       :disabled
       :aria-describedby="referTo(ariaDescribedby, hint && hintId)"
     />
-    <ChoiceLabel><slot /></ChoiceLabel>
+    <ControlLabel><slot /></ControlLabel>
   </label>
   <p v-if="hint" :id="hintId" class="field-choice-hint" role="status">{{ hint }}</p>
 </template>

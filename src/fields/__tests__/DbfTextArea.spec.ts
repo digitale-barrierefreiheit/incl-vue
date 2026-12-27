@@ -5,7 +5,7 @@
  * @module
  */
 import type { DOMWrapper, VueWrapper } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref, type Ref } from 'vue'
 import { canonicalize, mountExample, renderExample } from '../../__tests__/examples.ts'
 import { expectWarning } from '../../__tests__/warnings.ts'
@@ -139,11 +139,7 @@ describe('DbfTextArea', () => {
 
 describe('the count of a limited text', () => {
   beforeEach(() => {
-    vi.useFakeTimers()
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   })
 
   it('follows every character for everyone who sees it', async () => {
@@ -235,8 +231,7 @@ describe('the count of a limited text', () => {
     const { form, area, readCount } = await mountLimited()
     await area.setValue('Hallo')
     form.get('form').element.reset()
-    await wait(0)
-    expect(readCount()).toBe('Noch 10 Zeichen')
+    await vi.waitFor(() => expect(readCount()).toBe('Noch 10 Zeichen'))
   })
 
   it('counts anew when the browser restores the page', async () => {

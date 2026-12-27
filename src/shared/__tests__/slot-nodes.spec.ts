@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { createCommentVNode, createTextVNode, Fragment, h, type VNodeArrayChildren } from 'vue'
-import { isComponent, isText, listSlotNodes } from '../slot-nodes.ts'
+import { isComponent, isText, listInnerNodes, listSlotNodes } from '../slot-nodes.ts'
 
 /**
  * Component that an app may put into a slot.
@@ -58,6 +58,27 @@ describe('listSlotNodes', () => {
     const [node] = listSlotNodes([h('li', { key: 'last' })])
     const nodes = listSlotNodes([h('li', { key: 'first' }), h('li', { key: 'last' })])
     expect(nodes.at(-1)?.key).toBe(node?.key)
+  })
+})
+
+describe('listInnerNodes', () => {
+  it('lists what stands in an element', () => {
+    const list = h('ul', [loop([h('li'), h('li')]), createCommentVNode('v-if')])
+    expect(listInnerNodes(list).map((node) => node.type)).toEqual(['li', 'li'])
+  })
+
+  it('lists what an app has put into a slot of a component, also a single node', () => {
+    const greeting = h(Greeting, null, {
+      default: () => h('p'),
+      children: () => [h('li'), h('li')],
+    })
+    expect(listInnerNodes(greeting).map((node) => node.type)).toEqual(['p'])
+    expect(listInnerNodes(greeting, 'children').map((node) => node.type)).toEqual(['li', 'li'])
+  })
+
+  it('finds nothing in a text, in an empty element and in a missing slot', () => {
+    const nodes = [createTextVNode('Text'), h('p'), h('p', 'Text'), h(Greeting)]
+    expect(nodes.flatMap((node) => listInnerNodes(node))).toEqual([])
   })
 })
 

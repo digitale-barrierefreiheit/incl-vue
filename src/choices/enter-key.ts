@@ -4,6 +4,7 @@
  *
  * @module
  */
+import { hasModifier } from '../shared/modifier-keys.ts'
 
 /**
  * Tells whether someone presses the Enter key alone, and nothing else has answered it.
@@ -11,8 +12,8 @@
  * @param event - Key that someone presses.
  * @returns Whether the key is meant for the control.
  */
-function pressesEnter({ key, defaultPrevented, ctrlKey, altKey, metaKey }: KeyboardEvent): boolean {
-  return key === 'Enter' && !defaultPrevented && !ctrlKey && !altKey && !metaKey
+function pressesEnter(event: KeyboardEvent): boolean {
+  return event.key === 'Enter' && !event.defaultPrevented && !hasModifier(event)
 }
 
 /**

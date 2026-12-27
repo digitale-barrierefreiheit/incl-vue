@@ -4,15 +4,14 @@
  * sections.
  */
 import DestinationLink from '../links/DestinationLink.vue'
-import { findTabByKey } from './tab-keys.ts'
-import { deriveNameId } from './tab-sections.ts'
-import type { NamedSection } from './sections-in-slot.ts'
+import { deriveNameId, type NamedPart } from '../shared/named-parts.ts'
+import { findTabByKey } from '../shared/tab-keys.ts'
 
 const { label, sections, areTabs, openId } = defineProps<{
   /** What people choose, for screen readers. */
   label: string
   /** Sections with their names. */
-  sections: NamedSection[]
+  sections: NamedPart[]
   /** Whether the names have room beside each other. */
   areTabs: boolean
   /** Id of the open section. */
@@ -20,10 +19,8 @@ const { label, sections, areTabs, openId } = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  /** Someone chooses a section, with a click or with a key that they may hold. */
-  choose: [id: string, isKeyHeld: boolean]
-  /** Someone releases a key. */
-  release: []
+  /** Someone chooses a section, with a click or with a key. */
+  choose: [id: string]
 }>()
 
 /**
@@ -53,11 +50,12 @@ function chooseByClick(click: MouseEvent, id: string): void {
   const { ctrlKey, metaKey, shiftKey, altKey } = click
   if (!areTabs || ctrlKey || metaKey || shiftKey || altKey) return
   click.preventDefault()
-  emit('choose', id, false)
+  emit('choose', id)
 }
 
 /**
- * Chooses a section with a key.
+ * Chooses a section with a key. While people hold it, the key counts once, because pictures in the sections
+ * could flash.
  *
  * @param press - Key on a name.
  * @param position - Place of the name in the row.
@@ -66,17 +64,12 @@ function chooseByKey(press: KeyboardEvent, position: number): void {
   const chosen = areTabs ? findTabByKey(press, position, sections.length) : undefined
   if (chosen === undefined) return
   press.preventDefault()
-  emit('choose', sections[chosen]!.id, press.repeat)
+  if (!press.repeat) emit('choose', sections[chosen]!.id)
 }
 </script>
 
 <template>
-  <ul
-    class="tabs-list"
-    :role="areTabs ? 'tablist' : 'list'"
-    :aria-label="label"
-    @keyup="emit('release')"
-  >
+  <ul class="tabs-list" :role="areTabs ? 'tablist' : 'list'" :aria-label="label">
     <li v-for="({ id, name }, position) in sections" :key="id" :role="areTabs ? 'none' : undefined">
       <DestinationLink
         :id="deriveNameId(id)"

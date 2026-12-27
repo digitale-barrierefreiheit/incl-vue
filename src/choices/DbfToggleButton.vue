@@ -3,13 +3,18 @@
  * Toggle button: switches something on until someone switches it off again, such as captions. In a
  * checkbox group it is a short answer that people may choose together with others.
  */
+import { computed } from 'vue'
 import { useControlIds } from '../shared/control-ids.ts'
+import { ControlLabel } from '../shared/ControlLabel.ts'
 import { warnWhen } from '../shared/developer-warnings.ts'
 import { vEarlyChoices } from '../shared/early-choices.ts'
 import type { ControlAttributes } from '../shared/native-attributes.ts'
 import { referTo } from '../shared/references.ts'
+import { findButtonBar } from '../toolbars/bar-context.ts'
+import { useButtonFace } from '../toolbars/button-face.ts'
+import ReasonPopover from '../toolbars/ReasonPopover.vue'
+import { useTooltips } from '../tooltips/use-tooltips.ts'
 import { useCheckedModel } from './checked-values.ts'
-import { ChoiceLabel } from './ChoiceLabel.ts'
 import { switchOnEnter } from './enter-key.ts'
 
 defineOptions({ inheritAttrs: false })
@@ -35,7 +40,7 @@ const {
     /** Name of a symbol before the label, such as `captions`. */
     icon?: string
     /**
-     * Whether only the symbol is visible. Screen readers still read the label.
+     * Whether only the symbol is visible. Screen readers still read the label, and a tooltip shows it.
      *
      * @default false
      */
@@ -52,7 +57,10 @@ const {
      * @default false
      */
     disabled?: boolean
-    /** Why the toggle button is not available. The sentence stands below it. */
+    /**
+     * Why the toggle button is not available. The sentence stands below it, in a toolbar in a popover that opens once
+     * people press the button.
+     */
     hint?: string
     /** Id of a sentence on the page that says why, also for several toggle buttons. */
     hintId?: string
@@ -79,6 +87,23 @@ const model = useCheckedModel(isOn)
  */
 const { controlId, hintId: ownHintId } = useControlIds(() => id)
 
+/**
+ * What the toggle button shows.
+ */
+const face = useButtonFace(() => ({ icon, hideLabel }))
+
+/**
+ * Whether the toggle button stands in a toolbar. There it stays reachable with the keyboard while it is not available.
+ */
+const isInBar = findButtonBar() !== undefined
+
+/**
+ * Whether the page has the hint. In a toolbar it is only there while it is the reason for something.
+ */
+const hasHint = computed(() => Boolean(hint) && (disabled || !isInBar))
+
+useTooltips()
+
 warnWhen(
   () => disabled && !hint && !hintId,
   'A disabled toggle button needs a `hint` or a `hintId` that says why.',
@@ -98,12 +123,16 @@ warnWhen(
       class="toggle-button-control"
       type="checkbox"
       :value
-      :disabled
-      :aria-describedby="referTo(ariaDescribedby, hintId ?? (hint && ownHintId))"
+      :disabled="disabled && !isInBar"
+      :aria-disabled="(disabled && isInBar) || undefined"
+      :aria-describedby="referTo(ariaDescribedby, hintId ?? (hasHint && ownHintId))"
       @keydown="switchOnEnter"
     />
-    <span v-if="icon" :class="`icon icon-${icon}`" aria-hidden="true"></span>
-    <ChoiceLabel :visually-hidden="hideLabel"><slot /></ChoiceLabel>
+    <span v-if="face.icon" :class="`icon icon-${face.icon}`" aria-hidden="true"></span>
+    <ControlLabel :visually-hidden="face.hideLabel"><slot /></ControlLabel>
   </label>
-  <p v-if="hint" :id="ownHintId">{{ hint }}</p>
+  <template v-if="hasHint">
+    <ReasonPopover v-if="isInBar" :id="ownHintId" :reason="hint!" />
+    <p v-else :id="ownHintId">{{ hint }}</p>
+  </template>
 </template>

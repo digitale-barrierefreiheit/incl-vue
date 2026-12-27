@@ -73,6 +73,13 @@ describe('DbfDisclosure', () => {
     )
   })
 
+  it('opens or closes once while people hold the Enter key', () => {
+    const disclosure = mountExample('<DbfDisclosure title="Titel">Text</DbfDisclosure>')
+    const press = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, cancelable: true })
+    disclosure.get('summary').element.dispatchEvent(press)
+    expect(press.defaultPrevented).toBe(true)
+  })
+
   it('puts its id on the area, because only then a link opens it', () => {
     const disclosure = mountExample(
       '<DbfDisclosure id="audiodeskription" title="Titel">Text</DbfDisclosure>',

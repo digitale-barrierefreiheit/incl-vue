@@ -8,6 +8,12 @@
 import { onBeforeUnmount, onMounted, type ShallowRef } from 'vue'
 
 /**
+ * Menu that people open and close, unlike one in a wide row or beside the text, whose entries are always
+ * there.
+ */
+export const FOLDING_MENU = '.navigation-menu:not([data-has-room])'
+
+/**
  * Says in the HTML that a menu is open while its row has room for all entries. Where the row becomes
  * narrow, the menu closes again, but not while it holds the focus, which would get lost.
  *

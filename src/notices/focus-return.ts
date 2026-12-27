@@ -4,8 +4,8 @@
  * @module
  */
 import { shallowRef, watch, type Ref } from 'vue'
-import { bringIntoView } from './bring-into-view.ts'
-import { useLastAction } from './last-action.ts'
+import { bringIntoView } from '../shared/bring-into-view.ts'
+import { useLastAction } from '../shared/last-action.ts'
 
 /**
  * Moves the focus to the button or field that people used last before the notice that is being set up, as

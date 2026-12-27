@@ -14,6 +14,7 @@ const {
   file,
   direction = 'forward',
   signInRequired = false,
+  iconAtEnd = false,
 } = defineProps<
   ElementAttributes & {
     /** Destination: a path, an address, `mailto:` or `tel:`. */
@@ -35,6 +36,13 @@ const {
      * @default false
      */
     signInRequired?: boolean
+    /**
+     * Whether the symbol stays at the end of the call where there is little room, instead of behind the last
+     * word. Only without a word that is long: such a word would break earlier.
+     *
+     * @default false
+     */
+    iconAtEnd?: boolean
   }
 >()
 
@@ -44,9 +52,12 @@ defineSlots<{
 }>()
 
 /**
- * Classes of the call and its direction.
+ * Classes of the call, its direction and the place of its symbol.
  */
-const classes = computed(() => ['call-to-action', { 'button-backward': direction === 'backward' }])
+const classes = computed(() => [
+  'call-to-action',
+  { 'button-backward': direction === 'backward', 'call-to-action-icon-at-end': iconAtEnd },
+])
 </script>
 
 <template>

@@ -3,9 +3,10 @@
  *
  * @module
  */
-import { watch, type Ref } from 'vue'
-import { bringIntoView } from './bring-into-view.ts'
-import { useLastAction } from './last-action.ts'
+import { onMounted, watch, type Ref } from 'vue'
+import { comesLater } from '../shared/appearance.ts'
+import { bringIntoView } from '../shared/bring-into-view.ts'
+import { useLastAction } from '../shared/last-action.ts'
 
 /**
  * What decides whether a notice comes into view.
@@ -21,6 +22,10 @@ export interface RevealedNotice {
   isLive: () => boolean
   /** Whether the notice appears by itself, and not because people have done something. */
   isUnprompted: () => boolean
+  /**
+   * Whether the notice tells a result even if its whole component is new: in the place of an entry or in a dialog.
+   */
+  isResult: () => boolean
 }
 
 /**
@@ -32,21 +37,28 @@ export interface RevealedNotice {
  * @param notice - What decides whether the notice comes into view.
  */
 export function useNoticeReveal(notice: RevealedNotice): void {
-  const { element, isOpen, title, isLive, isUnprompted } = notice
+  const { element, isOpen, title, isLive, isUnprompted, isResult } = notice
   const { findTrigger } = useLastAction()
+  const isNew = comesLater()
 
-  watch(
-    [isOpen, title],
-    (_now, [wasOpen]) => {
-      const trigger = findTrigger()
-      if (!element.value || !trigger) return
-      const isNews = !wasOpen || isLive()
-      const isOwnTrigger = element.value.contains(trigger)
-      if (!isOwnTrigger && (isUnprompted() || !isNews)) return
-      const isHigherThanWindow = element.value.offsetHeight > window.innerHeight
-      bringIntoView(trigger)
-      bringIntoView(element.value, isHigherThanWindow ? 'start' : 'nearest')
-    },
-    { flush: 'post' },
-  )
+  /**
+   * Brings the notice into view if people have to see it now.
+   *
+   * @param wasOpen - Whether the notice has been open before.
+   */
+  function reveal(wasOpen: boolean): void {
+    const trigger = findTrigger()
+    if (!element.value || !trigger) return
+    const isNews = !wasOpen || isLive()
+    const isOwnTrigger = element.value.contains(trigger)
+    if (!isOwnTrigger && (isUnprompted() || !isNews)) return
+    const isHigherThanWindow = element.value.offsetHeight > window.innerHeight
+    bringIntoView(trigger)
+    bringIntoView(element.value, isHigherThanWindow ? 'start' : 'nearest')
+  }
+
+  onMounted(() => {
+    if (isNew && isResult()) reveal(false)
+  })
+  watch([isOpen, title], (_now, [wasOpen]) => reveal(wasOpen), { flush: 'post' })
 }

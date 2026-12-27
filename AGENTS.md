@@ -24,7 +24,7 @@ The design system is the sibling checkout `../design-system`; its `AGENTS.md` de
 - Every component has a page in `../design-system/docs/komponenten/`. The section „Schnittstelle: Vue und Nuxt“ decides on names, props, models, events and slots, „Schnittstelle: CSS-Klassen“ on the HTML, and the sections before them on states, keys, focus and what screen readers read out. All of it is binding, also rules marked „(Vorschlag)“, although these may still change.
 - Read the whole page before you build or change a component, not only its samples.
 - A component MUST NOT offer anything that its page does not specify. If a page contradicts itself, leaves something open or would lead to a barrier, ask the requester: the page changes first, then the component. Never guess and never deviate without saying so.
-- **Look belongs there.** This library has no styles of its own: no `<style>` blocks, no `style` attributes, no class names that the CSS package does not know, and no utility classes of Tailwind CSS, not even in the test app, whose style sheet holds only what the manual asks apps to write, such as the place of a column beside the text. A component that has the right HTML and still looks wrong is a finding for the design system.
+- **Look belongs there.** This library has no styles of its own: no `<style>` blocks, no `style` attributes apart from a value that a page of the manual asks for, such as the format of the pictures in a carousel, no class names that the CSS package does not know, and no utility classes of Tailwind CSS, not even in the test app, whose style sheet holds only what the manual asks apps to write, such as the place of a column beside the text. A component that has the right HTML and still looks wrong is a finding for the design system.
 - **Behavior belongs here.** Every script that a component needs is written in this library, such as the Enter key on toggle buttons or the links of an error summary. The manual shows scripts for websites without Vue; components do the same and stay silent where such a script has already answered a key (`defaultPrevented`).
 - Symbols are the classes `icon icon-<name>`; `../design-system/icons/icons.json` lists the names.
 - Agents MUST NOT change anything in `../design-system` unless the requester asks for it. Report findings instead.
@@ -79,24 +79,35 @@ src/
   plugin.ts          Vue plugin that registers the components
   nuxt/              Nuxt module and its plugin, which lets <NuxtLink> render the links
   actions/           Buttons
+  toolbars/          Toolbars and ribbons, gray buttons that say why, and the ways between bar and text
   links/             Links, link lists and calls to action
   navigation/        Navigations, skip link, breadcrumbs and pagination, and what happens when people
                      open another page of an app or come back
+  badges/            Words and numbers right behind a name
   cards/             Cards and their lists
+  carousels/         Carousels, what people see of their items, and the steps from one item to the next
   disclosures/       Disclosures and accordions
   tabs/              Tabs, the address that names the open section, and how people keep their place when
                      the names become links
+  trees/             Trees with their branches and entries, and which branches open by themselves
+  data-tables/       Tables that people sort and filter, and whose rows they choose for an action
   choices/           Checkboxes, radio buttons, toggle buttons, segmented buttons and switches, with
                      their groups
   fields/            Text field, text area and dropdown
+  selection/         Long list of options with a search, from which people choose one or several
+  dialogs/           Dialogs, and where the focus goes when they open, close or show an error
+  popovers/          Popovers, also those that other components open
+  tooltips/          Names of symbols that stand without words
+  callouts/          Speech bubbles that explain something new
+  progress/          Loading sign, bar for something that takes its time, and goal
   notices/           Notices, how they come into view and give the focus back, and the error summary
-  shared/            What several of these domains need, such as ids, hints, error messages, the router
-                     of the app and places in the window that must not move
+  shared/            What several of these domains need, such as ids, hints, error messages, sentences
+                     for screen readers, presses that must not count twice, the router of the app and
+                     places in the window that must not move
   __tests__/         Tests of the library as a whole: the contract with the manual, the plugin, the
                      HTML from the server and the README; also what all tests share
 tests/
-  app/               Nuxt app that uses the built library like any other app, with a server that
-                     answers its form
+  app/               Nuxt app that uses the built library like any other app, with a server of its own
   e2e/               End-to-end tests of that app
 lint/                ESLint rules of this project about comments
 ```
@@ -111,7 +122,8 @@ lint/                ESLint rules of this project about comments
 - **Rendering on the server is essential.** Its HTML is complete, with answers, hints, errors and references. Code that needs the browser runs in event handlers, in `onMounted()` or in watchers that run after rendering, never during setup. Whatever HTML can do without JavaScript, such as sending a form, works without it.
 - What people answer, open or close before the scripts have arrived stays as it is, although Vue would set it back while it takes over the page (`vEarlyChoices`, `UnfoldingArea.vue`).
 - The library does not import `vue-router`. Components find the router of the app with `useRoutedApp()`, and work without one.
-- An element that screen readers read out when it changes (`role="status"`, `role="alert"`) stays on the page while it is empty, because they only notice changes in an element that they know.
+- An element that screen readers read out when it changes (`role="status"`, `role="alert"`) stays on the page while it is empty, because they only notice changes in an element that they know. A sentence that only screen readers get comes from `useSpokenLine()`: a moment later than everything else, so that they do not miss it, and gone again before people come across it while they read.
+- Hands tremble, and people press twice. Whatever opens, closes or replaces something lets the second press do nothing (`ignoreSecondPress()`, `ignoreDoubleClicks()`), and a held Enter key counts once (`ignoreHeldEnter()`).
 - Types rule out a wrong use wherever they can. Where they cannot and people would be left without help, `warnWhen()` tells the developer. An app built for production stays silent.
 - Components MUST NOT send requests, load anything or store anything, such as cookies or local storage.
 
@@ -121,11 +133,12 @@ Good examples: `src/links/DbfLinkList.vue` (the simplest one), `src/fields/DbfTe
 
 - **WCAG 2.2 level AA is the minimum** for every component in every state. Level AAA SHOULD be met wherever feasible, e.g. targets of 44 × 44 CSS pixels.
 - Native HTML first, ARIA only where HTML has no means. Links lead somewhere, buttons start an action; never swap their roles. What stays on until it is switched off is a checkbox or a radio button, never a `<button>` with `aria-pressed`.
+- Only links and controls listen for clicks on themselves. NVDA says „anklickbar“ before every text in any other element that does, so for larger parts of a page, such as a navigation, the document listens (`useClicksWithin()`).
 - The browser never checks an answer itself, because it would do so in its own words and often before anyone has made a mistake: never `required`, `pattern`, `minlength`, `maxlength` or the types `email`, `url` and `number`. The form checks the answers and says what is wrong through `error` and `DbfErrorSummary`.
 - Never `placeholder`, which disappears while people type, and never `target`: every link opens in the same tab.
 - Whatever is not available says why.
 - The focus only moves where people expect it, such as to the error summary after they have sent a form, to the title of a page that they have opened, or, when a notice closes with the focus in it, back to the button or field that they used before.
-- The page only scrolls by itself after an action of people, such as to the notice that tells its result, and no longer once they have gone on. What they read stays in its place when something around it opens, closes or gets another width.
+- The page only scrolls by itself after an action of people, such as to the notice that tells its result, and no longer once they have gone on. What they read, and a title that they click, stays in its place when something around it opens, closes or gets another width.
 - Nothing closes by itself, except the open section of an accordion when people open another one, and nothing flashes.
 - Automated tests find only part of all barriers. After a visible change, look at the test app: with the keyboard alone, 320 CSS pixels wide, with 200 % text, in light and dark mode, in a contrast theme and without JavaScript. Tell the requester which checks with screen readers are still open.
 
@@ -143,7 +156,8 @@ Everything MUST be tested, and the tests come first:
 - `src/__tests__/contract.spec.ts` compares the interface of every component with the manual. It fails as soon as either of them changes alone.
 - A warning that no test expects lets the test fail; `expectWarning()` expects one.
 - A new public component also gets a place in `src/__tests__/server-rendering.spec.ts` and on a page of `tests/app`. There axe-core checks it in light and dark mode, every class has to exist in the CSS of the design system, and the console has to stay empty.
-- `tests/app/app/components/WrongUse.vue` collects mistakes that the types have to find.
+- What jsdom does not know, such as popovers and dialogs, is played by stand-ins in `src/__tests__/`. Whether a browser does the same is a question for an end-to-end test.
+- `tests/app/app/components/WrongUse.vue` collects mistakes that the types have to find. `PlainModels.vue` beside it uses every model with a plain `ref`, which they have to accept.
 - Logic is tested in all branches. Test code follows the same rules as all other code.
 
 ## Architecture and code

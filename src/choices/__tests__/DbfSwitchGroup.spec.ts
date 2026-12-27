@@ -118,7 +118,7 @@ describe('DbfSwitch', () => {
       showsCaptions: ref(false),
       captionsNotSaved: ref(false),
     })
-    const region = example.get('label + [role="alert"]')
+    const region = example.get('label + [aria-live="assertive"]')
     expect(region.element.childElementCount).toBe(0)
     expect(region.text()).toBe('')
   })
@@ -130,7 +130,9 @@ describe('DbfSwitch', () => {
     await example.get('label').trigger('click')
     captionsNotSaved.value = true
     await nextTick()
-    expect(example.get('[role="alert"]').text()).toContain('Untertitel sind weiterhin aus.')
+    expect(example.get('[aria-live="assertive"]').text()).toContain(
+      'Untertitel sind weiterhin aus.',
+    )
     expect(scrollIntoView.mock.contexts).toEqual([
       example.get('input').element,
       example.get('.notice').element,

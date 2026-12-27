@@ -147,6 +147,30 @@ describe('a notice that opens after an action', () => {
     ])
   })
 
+  it('comes into view together with the button that has opened a dialog, once this one is closed', async () => {
+    const page = showPage()
+    const dialog = document.createElement('dialog')
+    dialog.open = true
+    dialog.append(document.createElement('button'))
+    page.element.append(dialog)
+    dialog.querySelector('button')!.click()
+    dialog.open = false
+    page.get<HTMLElement>('#button').element.focus()
+    await openNotice()
+    expect(listScrolls()).toEqual([
+      ['#button', NEAREST],
+      ['.notice', NEAREST],
+    ])
+  })
+
+  it('comes into view although nothing has the focus since its button is gone', async () => {
+    const page = showPage()
+    await page.get('#button').trigger('click')
+    page.get('#button').element.remove()
+    await openNotice()
+    expect(listScrolls().at(-1)).toEqual(['.notice', NEAREST])
+  })
+
   it('shows its beginning if it is higher than the window', async () => {
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(window.innerHeight + 1)
     await press(showPage(), '#button')
@@ -303,10 +327,11 @@ describe('a notice that stays open during the next attempt', () => {
 
 describe('several notices on a page', () => {
   /**
-   * Page with one notice that can leave it and another one that stays.
+   * Page with one notice that can leave it and another one that stays. A button of the library would also
+   * remember what people have done.
    */
   const TWO_NOTICES = `
-    <DbfButton id="button">Senden</DbfButton>
+    <button id="button">Senden</button>
     <DbfNotice v-if="state.hasFirst" type="info" live="polite">Text</DbfNotice>
     <DbfNotice v-if="state.hasSecond" v-model:open="state.isOpen" type="info" live="polite">
       Text

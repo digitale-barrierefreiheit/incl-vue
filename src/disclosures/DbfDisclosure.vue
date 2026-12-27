@@ -5,6 +5,7 @@
  */
 import { onMounted, watch } from 'vue'
 import { warnWhen } from '../shared/developer-warnings.ts'
+import { ignoreHeldEnter } from '../shared/held-key.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { readSectionId, usePageAddress } from '../shared/page-address.ts'
 import UnfoldingArea from '../shared/UnfoldingArea.vue'
@@ -58,7 +59,11 @@ warnWhen(() => !title && !slots.title, 'A disclosure needs a `title`, as a prop 
 
 <template>
   <UnfoldingArea v-model:open="open" class="disclosure" :name="accordion?.name.value">
-    <summary class="disclosure-title" @click="accordion?.name.value && holdTitle($event)">
+    <summary
+      class="disclosure-title"
+      @click="accordion?.name.value && holdTitle($event)"
+      @keydown="ignoreHeldEnter"
+    >
       <DisclosureTitle :heading-level="accordion?.headingLevel.value">
         <slot name="title">{{ title }}</slot>
       </DisclosureTitle>

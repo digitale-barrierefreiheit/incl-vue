@@ -4,11 +4,11 @@
  *
  * @module
  */
-import { type Component, type Slots, type VNode, type VNodeArrayChildren } from 'vue'
+import type { Component, VNode } from 'vue'
+import type { Destination } from '../shared/destination.ts'
 import { readTextProp } from '../shared/node-props.ts'
-import { listSlotNodes } from '../shared/slot-nodes.ts'
+import { listInnerNodes } from '../shared/slot-nodes.ts'
 import DbfNavigationLink from './DbfNavigationLink.vue'
-import type { Destination } from './destination.ts'
 
 /**
  * Reads where a link leads.
@@ -24,20 +24,6 @@ function readDestination(link: VNode): Destination {
 }
 
 /**
- * Lists the nodes inside a node.
- *
- * @param node - Node of a slot.
- * @param slotName - Slot to read if the node is a component.
- * @returns The nodes, or none for a text and an empty element.
- */
-function listInnerNodes(node: VNode, slotName: string): VNode[] {
-  if (Array.isArray(node.children)) return listSlotNodes(node.children)
-  const slots = node.children as Slots | string | null
-  const content = typeof slots === 'object' ? slots?.[slotName]?.() : undefined
-  return listSlotNodes(content as VNodeArrayChildren | undefined)
-}
-
-/**
  * Lists the links in a slot, also those one level below, in the order of the page.
  *
  * @param nodes - Nodes of the slot.
@@ -50,6 +36,6 @@ export function listLinks(nodes: VNode[], frames: Component[] = []): Destination
       return [readDestination(node), ...listLinks(listInnerNodes(node, 'children'))]
     }
     const isReadable = typeof node.type === 'string' || frames.includes(node.type as Component)
-    return isReadable ? listLinks(listInnerNodes(node, 'default'), frames) : []
+    return isReadable ? listLinks(listInnerNodes(node), frames) : []
   })
 }

@@ -4,13 +4,14 @@
  * buttons can take the place of the checkboxes; they stand beside one another.
  */
 import { computed, useAttrs, type VNode } from 'vue'
+import { isInFilter } from '../shared/filter-fields.ts'
+import LabeledGroup from '../shared/LabeledGroup.vue'
 import type { ControlAttributes } from '../shared/native-attributes.ts'
 import { referTo } from '../shared/references.ts'
 import { SlotNodes } from '../shared/SlotNodes.ts'
 import { shareCheckedValues } from './checked-values.ts'
 import { describeChoice } from './choice.ts'
 import DbfToggleButton from './DbfToggleButton.vue'
-import LabeledGroup from './LabeledGroup.vue'
 import { useChoices } from './use-choices.ts'
 
 defineOptions({ inheritAttrs: false })
@@ -48,7 +49,7 @@ const {
  */
 const values = defineModel<string[]>({ default: () => [] })
 
-const slots = defineSlots<{
+defineSlots<{
   /** Checkboxes, or toggle buttons for short answers. */
   default(): unknown
 }>()
@@ -63,10 +64,7 @@ shareCheckedValues(values)
 /**
  * The checkboxes in the slot and what the group has to know about them.
  */
-const { groupIds, nodes, choices, reasonIds, findChoice } = useChoices(
-  () => slots.default,
-  () => id,
-)
+const { groupIds, nodes, choices, reasonIds, findChoice } = useChoices(() => id)
 
 /**
  * Ids of the hint and the error message of the group.
@@ -77,6 +75,11 @@ const { hintId, errorId } = groupIds
  * Whether the group holds a single checkbox, which then carries everything said about the group.
  */
 const isSingle = computed(() => choices.value.length === 1)
+
+/**
+ * Whether the group belongs to a filter, in which nobody has to choose anything.
+ */
+const isFilter = isInFilter()
 
 /**
  * Whether toggle buttons take the place of the checkboxes.
@@ -92,6 +95,16 @@ const holdsToggleButtons = computed(() =>
 const groupDescription = computed(() =>
   referTo(ariaDescribedby, !isSingle.value && hint && hintId.value, ...reasonIds.value),
 )
+
+/**
+ * Tells whether people have to choose a checkbox. That can only be true for a single one.
+ *
+ * @param isAvailable - Whether people can choose it at the moment.
+ * @returns Whether nobody gets on without it.
+ */
+function isRequired(isAvailable: boolean): boolean {
+  return isAvailable && isSingle.value && !optional && !isFilter
+}
 
 /**
  * Connects a checkbox with its group. One that is not available is neither required nor wrong,
@@ -110,7 +123,7 @@ function connectCheckbox(node: VNode): Record<string, unknown> {
     id: choice.id,
     'aria-describedby': describeChoice(choice, singleHintId, ownErrorId),
     'aria-invalid': choice.isAvailable ? Boolean(error) : undefined,
-    'aria-required': (choice.isAvailable && isSingle.value && !optional) || undefined,
+    'aria-required': isRequired(choice.isAvailable) || undefined,
   }
 }
 </script>

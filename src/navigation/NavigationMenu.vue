@@ -1,10 +1,12 @@
 <script setup lang="ts">
 /**
  * Menu: the title under which the entries of a navigation stand where there is little room. It is closed
- * when the page opens, and in a wide row the entries are always visible.
+ * when a page opens, and in a wide row the entries are always visible.
  */
 import { useTemplateRef } from 'vue'
-import { useMenuRoom } from './menu-room.ts'
+import { ignoreHeldEnter } from '../shared/held-key.ts'
+import { FOLDING_MENU, useMenuRoom } from './menu-room.ts'
+import { onNewPage } from './new-page.ts'
 
 const { title } = defineProps<{
   /** Title of the menu, such as „Menü“. */
@@ -17,16 +19,26 @@ defineSlots<{
 }>()
 
 /**
+ * The menu on the page.
+ */
+const menu = useTemplateRef<HTMLDetailsElement>('menu')
+
+/**
  * Title of the menu on the page.
  */
 const summary = useTemplateRef<HTMLElement>('summary')
 
 useMenuRoom(summary)
+onNewPage(() => {
+  if (menu.value!.matches(FOLDING_MENU)) menu.value!.open = false
+})
 </script>
 
 <template>
-  <details class="navigation-menu">
-    <summary ref="summary" class="navigation-menu-title">{{ title }}</summary>
+  <details ref="menu" class="navigation-menu">
+    <summary ref="summary" class="navigation-menu-title" @keydown="ignoreHeldEnter">
+      {{ title }}
+    </summary>
     <slot />
   </details>
 </template>

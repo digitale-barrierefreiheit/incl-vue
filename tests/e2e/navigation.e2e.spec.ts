@@ -4,7 +4,23 @@
  * @module
  */
 import { expect, type Locator, type Page } from '@playwright/test'
-import { openByApp, openPage, test, waitForApp, waitForDrawing } from './pages.ts'
+import { CHAPTERS } from '../app/app/guide.ts'
+import {
+  clickTitles,
+  findGroupTitle,
+  findMarked,
+  findNavigation,
+  listOpenGroups,
+} from './navigations.ts'
+import {
+  openBeforeScripts,
+  openByApp,
+  openPage,
+  test,
+  waitForApp,
+  waitForDrawing,
+} from './pages.ts'
+import { measureMove, measureScroll, measureTop, scrollToEnd, scrollUntil } from './places.ts'
 
 /**
  * Window of a phone.
@@ -17,34 +33,23 @@ const PHONE = { width: 360, height: 640 }
 const FOCUS_RING = 6
 
 /**
- * Finds a navigation.
+ * Measures how long a page is.
  *
  * @param page - Page of the test app.
- * @param name - Name of the navigation.
- * @returns The navigation.
+ * @returns The height of the page in pixels.
  */
-function findNavigation(page: Page, name: string): Locator {
-  return page.getByRole('navigation', { name, exact: true })
+function measureLength(page: Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.scrollHeight)
 }
 
 /**
- * Lists the marked entries of a navigation.
+ * Tells whether a menu or a group is open.
  *
- * @param navigation - Navigation of the page.
- * @returns The links that screen readers read out as the current ones.
+ * @param title - Title that opens and closes it.
+ * @returns Whether people see its entries.
  */
-function findMarked(navigation: Locator): Locator {
-  return navigation.locator('a[aria-current]')
-}
-
-/**
- * Measures how far the window is scrolled.
- *
- * @param page - Page of the test app.
- * @returns The number of pixels above the window.
- */
-function measureScroll(page: Page): Promise<number> {
-  return page.evaluate(() => Math.round(window.scrollY))
+function isOpen(title: Locator): Promise<boolean> {
+  return title.evaluate((element) => (element.parentElement as HTMLDetailsElement).open)
 }
 
 /**
@@ -160,32 +165,50 @@ test.describe('in a wide window', () => {
     await openPage(page, '/guide/bilder')
     const column = findNavigation(page, 'Kapitel')
     const { bottom } = await column.evaluate((element) => element.getBoundingClientRect())
-    const lastEntry = await column.getByRole('link', { name: 'Bilder' }).boundingBox()
+    const lastEntry = await column.getByText('Bedienen').boundingBox()
     expect(bottom - (lastEntry!.y + lastEntry!.height)).toBeLessThan(20)
   })
 
-  test('people can click an entry of which they see only a part', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 400 })
-    await openPage(page, '/guide/alternativtexte')
-    const column = findNavigation(page, 'Kapitel')
-    await column.getByText('Hören').click()
-    await page.evaluate(() => window.scrollTo(0, 400))
-    const { x, y } = await column
-      .getByRole('link', { name: 'Transkripte' })
-      .evaluate((entry, visiblePart) => {
-        const edge = entry.closest('nav')!.getBoundingClientRect().bottom
-        entry.closest('nav')!.scrollTop += entry.getBoundingClientRect().top - edge + visiblePart
-        const { left, top } = entry.getBoundingClientRect()
-        return { x: left + visiblePart, y: top + visiblePart / 2 }
-      }, 12)
-    await page.mouse.click(x, y)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Transkripte')
-  })
+  for (const [edge, entry] of [
+    ['upper', 'Farben'],
+    ['lower', 'Transkripte'],
+  ] as const) {
+    test(`people can click an entry of which the ${edge} edge shows only a part, also slowly`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 400 })
+      await openPage(page, '/guide/alternativtexte')
+      const column = findNavigation(page, 'Kapitel')
+      await clickTitles(column, 'Hören')
+      await page.evaluate(() => window.scrollTo(0, 400))
+      await waitForDrawing(page)
+      const link = column.getByRole('link', { name: entry })
+      const { x, y } = await link.evaluate(
+        (element, [side, visiblePart]) => {
+          const box = element.closest('nav')!
+          const { top, bottom } = box.getBoundingClientRect()
+          const place = element.getBoundingClientRect()
+          const isUpper = side === 'upper'
+          box.scrollTop += isUpper
+            ? place.bottom - top - visiblePart
+            : place.top - bottom + visiblePart
+          const middle = visiblePart / 2
+          return { x: place.left + 12, y: isUpper ? top + middle : bottom - middle }
+        },
+        [edge, 12] as const,
+      )
+      await waitForDrawing(page)
+      await expect(link).toBeInViewport()
+      await expect(link).not.toBeInViewport({ ratio: 1 })
+      await page.mouse.click(x, y, { delay: 80 })
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(entry)
+    })
+  }
 
   test('a column stands again where people have left it', async ({ page }) => {
     await openPage(page, '/guide/bilder')
     const column = findNavigation(page, 'Kapitel')
-    await column.getByText('Sehen').click()
+    await clickTitles(column, 'Sehen')
     await column.evaluate((element) => element.scrollTo(0, 60))
     await column.getByRole('link', { name: 'Kontraste' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kontraste')
@@ -204,7 +227,7 @@ for (const height of [400, 500, 640]) {
     test('the Tab key shows every entry of a column as a whole', async ({ page }) => {
       await openPage(page, '/guide/bilder')
       const column = findNavigation(page, 'Kapitel')
-      await column.getByText('Hören').click()
+      await clickTitles(column, 'Hören')
       const entries = column.locator('a, summary').filter({ visible: true })
       const last = (await entries.count()) - 1
       await entries.first().focus()
@@ -261,6 +284,53 @@ test.describe('in a narrow window', () => {
     await expect(row.getByRole('link', { name: 'Fragen' })).toBeHidden()
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   })
+
+  test('a menu shows only the group of the new page open, and with „Zurück“ those of people again', async ({
+    page,
+  }) => {
+    await openPage(page, '/guide/zahlen')
+    const menu = findNavigation(page, 'Kapitel')
+    await menu.getByText('Kapitel', { exact: true }).click()
+    await clickTitles(menu, 'Verstehen', 'Sehen', 'Hören')
+    const link = menu.getByRole('link', { name: 'Untertitel' })
+    await link.click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Untertitel')
+    await expect(link).toBeHidden()
+    expect(await listOpenGroups(menu)).toEqual(['Hören'])
+    await page.goBack()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Zahlen')
+    await expect(link).toBeFocused()
+    expect(await listOpenGroups(menu)).toEqual(['Sehen', 'Hören'])
+    await page.goForward()
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+    await expect(link).toBeHidden()
+    expect(await listOpenGroups(menu)).toEqual(['Hören'])
+  })
+
+  test('a title stays in its place at the end of the page, although this gets shorter', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 600, height: 2000 })
+    await openPage(page, '/guide')
+    const length = await measureLength(page)
+    const menu = findNavigation(page, 'Kapitel')
+    const menuTitle = menu.getByText('Kapitel', { exact: true })
+    const lastGroup = findGroupTitle(menu, 'Bedienen')
+    await menuTitle.click()
+    await clickTitles(menu, ...CHAPTERS.map(({ title }) => title))
+    await scrollToEnd(page)
+    await expect(lastGroup).toBeInViewport({ ratio: 1 })
+    for (const opens of [false, true, false]) {
+      expect(await measureMove(lastGroup, () => lastGroup.click())).toBeLessThan(1)
+      expect(await isOpen(lastGroup)).toBe(opens)
+    }
+    await scrollUntil(menuTitle, 10)
+    expect(await measureMove(menuTitle, () => menuTitle.click())).toBeLessThan(1)
+    await expect(findGroupTitle(menu, 'Bedienen')).toBeHidden()
+    await page.mouse.wheel(0, -2000)
+    await expectScroll(page, 0)
+    await expect.poll(() => measureLength(page)).toBe(length)
+  })
 })
 
 test('„Zurück“ leads to the place in the text that people have left', async ({ page }) => {
@@ -275,6 +345,32 @@ test('„Zurück“ leads to the place in the text that people have left', async
   await expectScroll(page, 0)
   await page.goBack()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Zahlen')
+  await expect(link).toBeFocused()
+  await expectScroll(page, place)
+})
+
+test('two quick steps back lead to the link and the place that people have left', async ({
+  page,
+}) => {
+  await openPage(page, '/guide/zahlen')
+  const title = page.getByRole('heading', { level: 1 })
+  const link = page.getByRole('main').getByRole('link', { name: 'Untertitel' })
+  await link.scrollIntoViewIfNeeded()
+  const place = await measureScroll(page)
+  await link.click()
+  await expect(title).toHaveText('Untertitel')
+  await findNavigation(page, 'Bereiche').getByRole('link', { name: 'Fragen' }).click()
+  await expect(title).toHaveText('Fragen')
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('h1')?.textContent !== 'Untertitel') return
+      observer.disconnect()
+      window.history.back()
+    })
+    observer.observe(document.body, { childList: true, characterData: true, subtree: true })
+    window.history.back()
+  })
+  await expect(title).toHaveText('Zahlen')
   await expect(link).toBeFocused()
   await expectScroll(page, place)
 })
@@ -371,8 +467,53 @@ test('a group with the current page can be closed and keeps its mark', async ({ 
   await expect(findMarked(column)).toHaveText('Untertitel')
 })
 
+test('a menu and a group stay open that people have opened before the scripts arrive', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE)
+  const letScriptsArrive = await openBeforeScripts(page, '/guide/zahlen')
+  const menu = findNavigation(page, 'Kapitel')
+  await menu.getByText('Kapitel', { exact: true }).click()
+  await findGroupTitle(menu, 'Hören').click()
+  const link = menu.getByRole('link', { name: 'Untertitel' })
+  await link.focus()
+  await letScriptsArrive()
+  await waitForDrawing(page)
+  await expect(link).toBeFocused()
+  await expect(link).toBeInViewport({ ratio: 1 })
+  expect(await listOpenGroups(menu)).toEqual(['Hören', 'Verstehen'])
+  await expect(findNavigation(page, 'Bereiche').getByRole('link', { name: 'Fragen' })).toBeHidden()
+})
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false, viewport: PHONE })
+
+  test('a title stays in its place when people open and close a menu or a group', async ({
+    page,
+  }) => {
+    await page.goto('/guide/zahlen')
+    const menu = findNavigation(page, 'Kapitel')
+    for (const title of [
+      findNavigation(page, 'Bereiche').getByText('Menü'),
+      menu.getByText('Kapitel', { exact: true }),
+      findGroupTitle(menu, 'Verstehen'),
+    ]) {
+      const wasOpen = await isOpen(title)
+      for (const top of [2, 300]) {
+        await title.evaluate((element, place) => {
+          window.scrollBy({ top: element.getBoundingClientRect().top - place })
+        }, top)
+        const place = await measureTop(title)
+        for (const opens of [!wasOpen, wasOpen]) {
+          await title.click()
+          await page.waitForTimeout(100)
+          expect(await isOpen(title)).toBe(opens)
+          expect(await measureTop(title)).toBe(place)
+        }
+      }
+      if (!wasOpen) await title.click()
+    }
+  })
 
   test('the server marks the current page and opens its group', async ({ page }) => {
     await page.goto('/guide/zahlen')

@@ -10,6 +10,7 @@ import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { isPropMixed, readTextProp } from '../shared/node-props.ts'
 import { referTo } from '../shared/references.ts'
 import { SlotNodes } from '../shared/SlotNodes.ts'
+import { findButtonBar } from '../toolbars/bar-context.ts'
 import { describeChoice, type Choice } from './choice.ts'
 import { findRadioGroup, shareRadioChoices } from './radio-choices.ts'
 import { identifyHints } from './segment-hints.ts'
@@ -25,6 +26,7 @@ const {
   name,
   hideCheckMark = false,
   equalWidth = false,
+  shortWords = false,
   disabled = false,
   hint,
 } = defineProps<
@@ -56,6 +58,13 @@ const {
      */
     equalWidth?: boolean
     /**
+     * Whether two or three segments stay beside each other on most smartphones too. Only if every segment has
+     * a single word with five letters at most and no symbol.
+     *
+     * @default false
+     */
+    shortWords?: boolean
+    /**
      * Whether no segment is available at the moment. Only with a `hint` that says why.
      *
      * @default false
@@ -71,7 +80,7 @@ const {
  */
 const ownValue = defineModel<string>({ default: '' })
 
-const slots = defineSlots<{
+defineSlots<{
   /** Segments of the segmented button. */
   default(): unknown
 }>()
@@ -85,6 +94,19 @@ const group = findRadioGroup()
  * Value of the chosen segment.
  */
 const chosenValue = group?.chosenValue ?? ownValue
+
+/**
+ * Whether the segmented button stands in a toolbar of a ribbon.
+ */
+const isInRibbon = findButtonBar()?.isInRibbon
+
+/**
+ * Class of the legend. In a ribbon it looks like the name of a group.
+ */
+const legendClass = computed(() => {
+  if (isInRibbon) return 'toolbar-group-label'
+  return hideLegend ? 'visually-hidden' : undefined
+})
 
 /**
  * Name for a segmented button to which neither the app nor a group gives one.
@@ -104,10 +126,7 @@ const {
   nodes,
   choices: segments,
   findChoice: findSegment,
-} = useChoices(
-  () => slots.default,
-  () => (group ? id : undefined),
-)
+} = useChoices(() => (group ? id : undefined))
 
 /**
  * Reads the hint of a segment.
@@ -210,9 +229,12 @@ warnWhen(
     v-early-choices
     v-bind="{ ...$attrs, ...fieldsetAttributes }"
     class="segmented-button"
-    :class="{ 'segmented-button-without-check-mark': hideCheckMark }"
+    :class="{
+      'segmented-button-without-check-mark': hideCheckMark,
+      'segmented-button-short-words': shortWords,
+    }"
   >
-    <legend v-if="!group" :class="{ 'visually-hidden': hideLegend }">{{ legend }}</legend>
+    <legend v-if="!group" :class="legendClass">{{ legend }}</legend>
     <div v-if="equalWidth" class="segmented-button-equal">
       <SlotNodes :nodes :attributes-of="connectSegment" />
     </div>

@@ -1,6 +1,7 @@
 /**
  * Checks every page of the test app against the rules of the WCAG that a machine can check, in light
- * and in dark mode, and in a window as narrow as a page enlarged to 400 %.
+ * and in dark mode, and in a window as narrow as a page enlarged to 400 %. Also checks what screen readers
+ * would call clickable.
  *
  * @module
  */
@@ -24,6 +25,110 @@ async function findProblems(page: Page): Promise<string[]> {
   return violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))
 }
 
+/**
+ * Elements on which people expect clicks.
+ */
+const CONTROLS = ['a', 'button', 'input', 'label', 'select', 'summary', 'textarea']
+
+/**
+ * Events that make an element clickable for a screen reader if it listens for them.
+ */
+const CLICKS = ['click', 'mousedown', 'mouseup']
+
+/**
+ * Lists the elements that listen for clicks on themselves, although they are neither links nor controls. The
+ * screen reader NVDA says „anklickbar“ before every text in them.
+ *
+ * @param page - Page of the test app whose scripts have arrived.
+ * @returns The elements with the event for which they listen.
+ */
+async function findClickableTexts(page: Page): Promise<string[]> {
+  const browser = await page.context().newCDPSession(page)
+  const { result } = await browser.send('Runtime.evaluate', { expression: 'document.body' })
+  const { listeners } = await browser.send('DOMDebugger.getEventListeners', {
+    objectId: result.objectId!,
+    depth: -1,
+  })
+  const clicks = listeners.filter(({ type }) => CLICKS.includes(type))
+  const elements = await Promise.all(
+    clicks.map(async ({ type, backendNodeId }) => {
+      const { node } = await browser.send('DOM.describeNode', { backendNodeId })
+      return { type, name: node.localName, attributes: node.attributes?.join(' ') }
+    }),
+  )
+  return elements
+    .filter(({ name }) => !CONTROLS.includes(name))
+    .map(({ type, name, attributes }) => `${type} on ${name} ${attributes}`)
+}
+
+/**
+ * Something that shows only after people have done something.
+ */
+interface PageState {
+  /** Path of its page. */
+  path: string
+  /** Does what people do before it shows. */
+  show(page: Page): Promise<void>
+}
+
+/**
+ * What shows only after people have done something.
+ */
+const STATES: Record<string, PageState> = {
+  'a notice about an error': {
+    path: '/application',
+    show: async (page) => {
+      await page.getByRole('button', { name: 'Antrag absenden' }).click()
+      await expect(page.locator('.notice')).toContainText('Der Antrag wurde nicht gesendet.')
+    },
+  },
+  'a notice in the place of a date': {
+    path: '/events',
+    show: async (page) => {
+      await page.getByRole('button', { name: 'Stammtisch löschen' }).click()
+      await expect(page.locator('.notice')).toBeVisible()
+    },
+  },
+  'a dialog with an error': {
+    path: '/drafts',
+    show: async (page) => {
+      await page.getByRole('button', { name: 'Link einfügen' }).press('Enter')
+      await page.keyboard.press('Enter')
+      await expect(page.locator('dialog .field-error')).toBeVisible()
+    },
+  },
+  'a dialog with the name of its cross': {
+    path: '/drafts',
+    show: async (page) => {
+      await page.getByRole('button', { name: 'Entwurf löschen' }).press('Enter')
+      await page.locator('dialog[open] .dialog-close').focus()
+      await expect(page.locator('.tooltip')).toBeVisible()
+    },
+  },
+  'an open popover': {
+    path: '/drafts',
+    show: async (page) => {
+      await page.getByRole('button', { name: 'Schrift einstellen' }).click()
+      await expect(page.getByRole('switch')).toBeVisible()
+    },
+  },
+  'the reason of a gray button': {
+    path: '/editor',
+    show: async (page) => {
+      await page.getByRole('button', { name: 'Wiederholen' }).press('Enter')
+      await expect(page.locator('.popover:popover-open')).toBeVisible()
+    },
+  },
+  'an upload': {
+    path: '/progress',
+    show: async (page) => {
+      await page.clock.install()
+      await page.getByRole('button', { name: 'Hochladen' }).click()
+      await expect(page.getByRole('progressbar')).toBeVisible()
+    },
+  },
+}
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`in ${colorScheme} mode`, () => {
     test.use({ colorScheme })
@@ -35,12 +140,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
       })
     }
 
-    test('/application breaks no rule while an error shows', async ({ page }) => {
-      await openPage(page, '/application')
-      await page.getByRole('button', { name: 'Antrag absenden' }).click()
-      await expect(page.getByRole('alert')).toContainText('Der Antrag wurde nicht gesendet.')
-      expect(await findProblems(page)).toEqual([])
-    })
+    for (const [state, { path, show }] of Object.entries(STATES)) {
+      test(`${state} breaks no rule`, async ({ page }) => {
+        await openPage(page, path)
+        await show(page)
+        expect(await findProblems(page)).toEqual([])
+      })
+    }
+  })
+}
+
+for (const path of PATHS) {
+  test(`${path} lets only links and controls listen for clicks`, async ({ page }) => {
+    await openPage(page, path)
+    expect(await findClickableTexts(page)).toEqual([])
   })
 }
 

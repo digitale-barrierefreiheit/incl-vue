@@ -7,6 +7,7 @@ import { computed } from 'vue'
 import { useControlIds } from '../shared/control-ids.ts'
 import { warnWhen } from '../shared/developer-warnings.ts'
 import FieldNotes from '../shared/FieldNotes.vue'
+import { isInFilter } from '../shared/filter-fields.ts'
 import { LabelWords } from '../shared/LabelWords.ts'
 import { referTo } from '../shared/references.ts'
 
@@ -63,13 +64,18 @@ defineSlots<{
 const { controlId, hintId, errorId } = useControlIds(() => id)
 
 /**
+ * Whether the field belongs to a filter, which nobody has to fill in.
+ */
+const isFilter = isInFilter()
+
+/**
  * Attributes that tell screen readers how to answer and whether something is wrong.
  */
 const controlAttributes = computed(() => ({
   id: controlId.value,
   'aria-describedby': referTo(ariaDescribedby, hint && hintId.value, error && errorId.value),
   'aria-invalid': locked ? undefined : Boolean(error),
-  'aria-required': locked || optional || setting ? undefined : true,
+  'aria-required': locked || optional || setting || isFilter ? undefined : true,
 }))
 
 warnWhen(
