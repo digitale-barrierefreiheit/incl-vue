@@ -317,6 +317,27 @@ describe('DbfDialog', () => {
       await nextTick()
       expect(document.activeElement).toBe(button)
     })
+
+    it('closes when the app leaves its page and keeps it for later, so that it opens again there', async () => {
+      const isThere = ref(true)
+      const isOpen = ref(true)
+      const example = mountExample(
+        `<KeepAlive>
+           <DbfDialog v-if="isThere" v-model:open="isOpen" title="Löschen?" action-label="Löschen" />
+         </KeepAlive>`,
+        { isThere, isOpen },
+      )
+      isThere.value = false
+      await nextTick()
+      vi.runAllTimers()
+      expect(isOpen.value).toBe(false)
+      isThere.value = true
+      await nextTick()
+      expect(findDialog(example).open).toBe(false)
+      isOpen.value = true
+      await nextTick()
+      expect(findDialog(example).open).toBe(true)
+    })
   })
 
   describe('its action', () => {

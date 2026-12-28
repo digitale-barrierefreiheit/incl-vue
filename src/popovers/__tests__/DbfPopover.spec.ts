@@ -148,6 +148,21 @@ describe('DbfPopover', () => {
     },
   )
 
+  it('tells the app that it has closed when the app leaves its page and keeps it for later', async () => {
+    const isThere = ref(true)
+    const isOpen = ref(true)
+    mountExample(
+      `<KeepAlive>
+         <DbfPopover v-if="isThere" v-model:open="isOpen" label="Hilfe">Ein Satz</DbfPopover>
+       </KeepAlive>`,
+      { isThere, isOpen },
+    )
+    await flushPromises()
+    isThere.value = false
+    await nextTick()
+    expect(isOpen.value).toBe(false)
+  })
+
   it('asks nothing of the browser as long as it is closed', () => {
     const hide = vi.spyOn(HTMLElement.prototype, 'hidePopover')
     mountExample('<DbfPopover label="Ansicht">Text</DbfPopover>')

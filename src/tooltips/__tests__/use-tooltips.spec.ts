@@ -194,18 +194,24 @@ describe('useTooltips', () => {
       expect(readName()).toBeNull()
     })
 
-    it('closes with the Escape key, which does nothing else then', () => {
+    it('closes at once with the Escape key, which does nothing else then', () => {
       const listen = vi.fn()
       print.element.addEventListener('keydown', listen)
       point(print.element)
       vi.runAllTimers()
       expect(press(print.element, 'Tab')).toBe(true)
       expect(press(print.element, 'Escape')).toBe(false)
-      vi.runAllTimers()
       expect(readName()).toBeNull()
       expect(listen).toHaveBeenCalledTimes(1)
       expect(press(print.element, 'Escape')).toBe(true)
       expect(listen).toHaveBeenCalledTimes(2)
+    })
+
+    it('leaves together with the focus, so that the next Escape key is for the dialog around it', () => {
+      ;(print.element as HTMLElement).focus()
+      vi.runAllTimers()
+      ;(print.element as HTMLElement).blur()
+      expect(press(print.element, 'Escape')).toBe(true)
     })
 
     it('closes with a click on the sign, which leaves the focus where it is', () => {

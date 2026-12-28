@@ -85,19 +85,21 @@ export function beginTooltips(): () => void {
   }
 
   /**
-   * Notes that the focus leaves its element.
+   * Notes that the focus leaves its element. A sign to which nobody attends any more goes at once: an Escape key that
+   * follows on the heels of the focus is for the dialog, and no longer for the sign.
    */
   function leaveFocus(): void {
     attention.loseFocus()
     changeSignAfter(0)
+    if (!attention.findSymbol()) sign.hide()
   }
 
   /**
-   * Closes the sign until people come back to its symbol.
+   * Closes the sign at once until people come back to its symbol. A second press on the Escape key is no longer for it.
    */
   function dismissName(): void {
     attention.dismiss()
-    changeSignAfter(0)
+    sign.hide()
   }
 
   /**

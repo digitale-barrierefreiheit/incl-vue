@@ -3,7 +3,7 @@
  * Popover: a small surface that opens with a click beside its button, for a few settings that apply at once, or for a
  * short explanation. The page around it stays in use.
  */
-import { onMounted, useId, useTemplateRef, watch } from 'vue'
+import { onDeactivated, onMounted, useId, useTemplateRef, watch } from 'vue'
 import { warnWhen } from '../shared/developer-warnings.ts'
 import { ignoreHeldEnter } from '../shared/held-key.ts'
 import type { ButtonAttributes } from '../shared/native-attributes.ts'
@@ -32,7 +32,8 @@ const {
 >()
 
 /**
- * Whether the popover is open. It follows the browser, which closes it with the Escape key and with a click beside it.
+ * Whether the popover is open. It follows the browser, which closes it with the Escape key, with a click beside it and
+ * when the app leaves its page.
  */
 const open = defineModel<boolean>('open', { default: false })
 
@@ -95,6 +96,9 @@ onMounted(() => {
   if (isPopoverOpen(surface.value!)) open.value = true
   else followApp(open.value)
   watch(open, followApp, { flush: 'post' })
+})
+onDeactivated(() => {
+  open.value = false
 })
 
 warnWhen(() => !label && !slots.label, 'A popover needs a `label`, as a prop or as a slot.')

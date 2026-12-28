@@ -4,7 +4,7 @@
  *
  * @module
  */
-import { onBeforeUnmount, onMounted, watch, type Ref, type ShallowRef } from 'vue'
+import { onBeforeUnmount, onDeactivated, onMounted, watch, type Ref, type ShallowRef } from 'vue'
 import { ignoreDoubleClicks } from '../shared/double-clicks.ts'
 import { useLastAction } from '../shared/last-action.ts'
 import { chooseFirstFocus, showTitle } from './first-focus.ts'
@@ -18,7 +18,8 @@ const OPENING_TIME = 1000
 
 /**
  * Opens and closes the dialog of the component that is being set up as its app wants it. It closes before anything else
- * on the page changes, so that the focus is back when a notice tells the result.
+ * on the page changes, so that the focus is back when a notice tells the result, and when the app leaves its page, even
+ * if it keeps the page for later.
  *
  * @param dialog - The dialog.
  * @param open - Whether it shall be open. It follows the browser too.
@@ -61,6 +62,7 @@ export function useModal(
   watch(open, (isOpen) => !isOpen && hide())
   onMounted(() => watch(open, (isOpen) => isOpen && show(), { immediate: true, flush: 'post' }))
   onBeforeUnmount(hide)
+  onDeactivated(hide)
 
   return () => {
     if (dialog.value?.open) return
