@@ -94,12 +94,13 @@ function trimControlLabels(container: Element): void {
 }
 
 /**
- * Removes the space at both ends of the words in a button, which is a flex container, too.
+ * Removes the space at both ends of the words in a button, which is a flex container, too, of a term in a list and of a
+ * paragraph. Browsers show none there.
  *
  * @param container - Element around the HTML.
  */
-function trimButtonWords(container: Element): void {
-  container.querySelectorAll('button > span').forEach(({ firstChild, lastChild }) => {
+function trimWords(container: Element): void {
+  container.querySelectorAll('button > span, dt, p').forEach(({ firstChild, lastChild }) => {
     if (firstChild instanceof Text) firstChild.data = firstChild.data.trimStart()
     if (lastChild instanceof Text) lastChild.data = lastChild.data.trimEnd()
   })
@@ -134,8 +135,8 @@ function unifyIds(container: Element): void {
 /**
  * Writes HTML in one canonical form, so that two pieces with the same meaning look the same: without
  * comments, with sorted attributes and classes, with the same ids for the same references, without the
- * line breaks and indentation between elements, beside an input or in a button, and with every other run
- * of space as a single one.
+ * line breaks and indentation between elements, beside an input, in a button, a term or a paragraph, and
+ * with every other run of space as a single one.
  *
  * @param html - HTML as rendered or as written in the manual.
  * @returns The canonical form of the HTML.
@@ -148,7 +149,7 @@ export function canonicalize(html: string): string {
     .replace(/[ \n]+/g, ' ')
   listComments(container).forEach((comment) => comment.parentNode?.removeChild(comment))
   trimControlLabels(container)
-  trimButtonWords(container)
+  trimWords(container)
   unifyIds(container)
   container.querySelectorAll('*').forEach((element) => {
     sortClasses(element)

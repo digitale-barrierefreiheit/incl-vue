@@ -29,7 +29,7 @@ export default defineConfig({
       formats: ['es'],
     },
     rolldownOptions: {
-      external: ['vue', /^nuxt\//, '#components'],
+      external: ['vue', /^nuxt\//, '#components', /^@tiptap\//],
       output: { preserveModules: true, preserveModulesRoot: 'src', entryFileNames: '[name].js' },
     },
   },

@@ -17,6 +17,7 @@ const {
   id,
   ariaDescribedby,
   label,
+  labelId,
   hint,
   error,
   optional = false,
@@ -29,6 +30,8 @@ const {
   ariaDescribedby?: string
   /** What belongs in the field. */
   label: string
+  /** Id of the label, for a control that is no field of the browser and has to name itself with it. */
+  labelId?: string
   /** Sentence that helps to answer. */
   hint?: string
   /** What is wrong with the answer and how to correct it. */
@@ -86,7 +89,7 @@ warnWhen(
 
 <template>
   <div class="field">
-    <label class="field-label" :for="controlId">
+    <label :id="labelId" class="field-label" :for="controlId">
       <LabelWords :words="label" :optional="optional && !setting" />
     </label>
     <FieldNotes :hint :hint-id :error :error-id />

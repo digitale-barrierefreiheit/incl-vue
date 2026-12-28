@@ -44,6 +44,7 @@ const nouns = { one: 'Sprache', many: 'Sprachen' }
   <DbfPopover v-model:open="isOn" label="Was heißt das?">Ein Beispiel</DbfPopover>
   <DbfRadioGroup v-model="text" legend="Sprache" />
   <DbfRibbon v-model="text" v-model:status="text" label="Text bearbeiten" content-id="text" />
+  <DbfRichTextEditor v-model="text" label="Text des Beitrags" />
   <DbfSegmentedButton v-model="text" legend="Ansicht" />
   <DbfSelectionList v-model="values" legend="Sprachen" :options="[]" :nouns />
   <DbfSwitch v-model="isOn">Untertitel</DbfSwitch>

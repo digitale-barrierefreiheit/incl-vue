@@ -36,8 +36,8 @@ const CONTROLS = ['a', 'button', 'input', 'label', 'select', 'summary', 'textare
 const CLICKS = ['click', 'mousedown', 'mouseup']
 
 /**
- * Lists the elements that listen for clicks on themselves, although they are neither links nor controls. The
- * screen reader NVDA says „anklickbar“ before every text in them.
+ * Lists the elements that listen for clicks on themselves, although they are neither links nor controls, such as a text
+ * in which people write. The screen reader NVDA says „anklickbar“ before every text in them.
  *
  * @param page - Page of the test app whose scripts have arrived.
  * @returns The elements with the event for which they listen.
@@ -53,12 +53,13 @@ async function findClickableTexts(page: Page): Promise<string[]> {
   const elements = await Promise.all(
     clicks.map(async ({ type, backendNodeId }) => {
       const { node } = await browser.send('DOM.describeNode', { backendNodeId })
-      return { type, name: node.localName, attributes: node.attributes?.join(' ') }
+      return { type, name: node.localName, attributes: node.attributes ?? [] }
     }),
   )
   return elements
     .filter(({ name }) => !CONTROLS.includes(name))
-    .map(({ type, name, attributes }) => `${type} on ${name} ${attributes}`)
+    .filter(({ attributes }) => !attributes.includes('contenteditable'))
+    .map(({ type, name, attributes }) => `${type} on ${name} ${attributes.join(' ')}`)
 }
 
 /**
@@ -117,6 +118,34 @@ const STATES: Record<string, PageState> = {
     show: async (page) => {
       await page.getByRole('button', { name: 'Wiederholen' }).press('Enter')
       await expect(page.locator('.popover:popover-open')).toBeVisible()
+    },
+  },
+  'a text with a heading, a list and a gray button that says why': {
+    path: '/post',
+    show: async (page) => {
+      await page.getByRole('textbox', { name: 'Text des Beitrags' }).click()
+      await page.keyboard.press('ControlOrMeta+Shift+Digit8')
+      await page.keyboard.type('Spaten')
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Shift+Alt+Digit2')
+      await page.keyboard.type('Unser Garten')
+      await page.getByRole('checkbox', { name: 'Fett' }).first().press('Enter')
+      await expect(page.locator('.popover:popover-open')).toBeVisible()
+    },
+  },
+  'the keys and symbols of an editor': {
+    path: '/post',
+    show: async (page) => {
+      await page.getByText('Symbole und Tastenkürzel').click()
+      await expect(page.locator('.shortcut-list .icon').first()).toBeVisible()
+    },
+  },
+  'the dialog for a link with its errors': {
+    path: '/post',
+    show: async (page) => {
+      await page.getByRole('button', { name: 'Verlinken' }).first().press('Enter')
+      await page.keyboard.press('Enter')
+      await expect(page.locator('dialog .field-error')).toHaveCount(2)
     },
   },
   'an upload': {

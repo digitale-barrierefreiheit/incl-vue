@@ -15,6 +15,7 @@ const ANSWERED_FORM = `
   <form>
     <DbfTextField model-value="Anna" label="Name" hint="Wie wir dich ansprechen." />
     <DbfTextArea model-value="Hallo" label="Nachricht" hint="Höchstens 9 Zeichen." :limit="9" />
+    <DbfRichTextEditor id="beitrag" model-value="<p>Hallo</p>" label="Beitrag" labels="symbols" subheadings />
     <DbfDropdown model-value="by" label="Bundesland" :options="states" />
     <DbfRadioGroup model-value="video" legend="Teilnahme" error="Wähle neu.">
       <DbfRadioButton value="vor-ort" disabled hint="Alle Plätze sind belegt.">Vor Ort</DbfRadioButton>
@@ -233,7 +234,10 @@ describe('a page from the server', () => {
   it('shows the answers before its scripts have loaded', async () => {
     const { container } = await openPage(ANSWERED_FORM)
     expect(container.querySelector('input')?.value).toBe('Anna')
-    expect(container.querySelector('textarea')?.value).toBe('Hallo')
+    expect([...container.querySelectorAll('textarea')].map(({ value }) => value)).toEqual([
+      'Hallo',
+      '<p>Hallo</p>',
+    ])
     expect(container.querySelector('select')?.value).toBe('by')
     expect(
       [...container.querySelectorAll('input:checked')].map((input) =>

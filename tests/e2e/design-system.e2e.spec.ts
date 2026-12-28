@@ -9,7 +9,7 @@ import { PATHS, test } from './pages.ts'
 
 /**
  * Lists the classes of the open page for which the style sheets have no rule, apart from those with which
- * Vue Router marks its links. It runs in the browser.
+ * Vue Router marks its links and Tiptap the text of an editor. It runs in the browser.
  *
  * @returns Names of the unknown classes.
  */
@@ -22,7 +22,8 @@ function listUnknownClasses(): string[] {
   const used = [...document.querySelectorAll('body [class]')].flatMap(({ classList }) => [
     ...classList,
   ])
-  return [...new Set(used)].filter((name) => !known.has(name) && !name.startsWith('router-link-'))
+  const foreign = /^(router-link-|tiptap$|ProseMirror)/
+  return [...new Set(used)].filter((name) => !known.has(name) && !foreign.test(name))
 }
 
 for (const path of PATHS) {

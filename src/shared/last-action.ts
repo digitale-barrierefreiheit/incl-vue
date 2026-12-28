@@ -36,9 +36,10 @@ export interface LastAction {
 const CONTROLS = 'button, [type="submit"], [type="checkbox"], [type="radio"]'
 
 /**
- * Fields. The focus stays in them when people press the Enter key there to send a form.
+ * Fields. The focus stays in them when people press the Enter key there to send a form, or a button above a text in which
+ * they write.
  */
-const FIELDS = 'input, select, textarea'
+const FIELDS = 'input, select, textarea, [contenteditable]'
 
 /**
  * Keys that scroll the page or move the focus. The others stop a screen reader, belong to a magnifier or
@@ -129,12 +130,13 @@ function notePress({ target }: MouseEvent): void {
 }
 
 /**
- * Notes in which field people have written or chosen something.
+ * Notes in which field people have written or chosen something. The hidden text area behind a text editor only follows
+ * it.
  *
  * @param event - Change of a field.
  */
 function noteInput({ target }: Event): void {
-  if (target instanceof HTMLElement) lastUsed.value = target
+  if (target instanceof HTMLElement && !target.hidden) lastUsed.value = target
 }
 
 /**

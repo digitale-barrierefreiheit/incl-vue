@@ -38,7 +38,8 @@ The design system is the sibling checkout `../design-system`; its `AGENTS.md` de
 
 ## Tech stack
 
-- **Vue 3** single-file components with `<script setup lang="ts">` and **TypeScript**. Vue is the only dependency at runtime.
+- **Vue 3** single-file components with `<script setup lang="ts">` and **TypeScript**. Vue is the only dependency at runtime, except for the rich text editor.
+- **Tiptap 3** for the text in this editor, as in the manual. Only `src/rich-text/editing/` imports it, a folder that apps load once an editor stands on the page. Everything else takes no more than types from there.
 - A **Nuxt 4** module in `src/nuxt/`, and a Vue plugin for apps without Nuxt.
 - **Tailwind CSS 4** belongs to the CSS of the design system. It runs in the apps, here only in `tests/app`.
 - **Vite** builds plain ES modules in the structure of `src/`, from which an app bundles only what it uses. **vue-tsc** checks the types and writes them to `dist/`.
@@ -47,7 +48,7 @@ The design system is the sibling checkout `../design-system`; its `AGENTS.md` de
 
 All dependencies SHOULD be at their latest stable versions and are not pinned to exact ones; Dependabot proposes updates every Monday (`.github/dependabot.yml`). Follow the official documentation of the installed versions rather than memory. One major version is held back on purpose: **TypeScript 6**, because TypeScript 7, the native port, offers no compiler API yet, which vue-tsc and typescript-eslint need. As soon as they support it, remove the exception in `.github/dependabot.yml` too.
 
-Add a development dependency only if Vue, Vite or the web platform cannot reasonably do the job. A dependency at runtime MUST NOT be added without the requester's approval. Install nothing system-wide: Node.js comes from NVM (`engines` in `package.json` names the versions), other tools run in Docker.
+Add a development dependency only if Vue, Vite or the web platform cannot reasonably do the job. A dependency at runtime MUST NOT be added without the requester's approval, and it has to stand in the `package.json` of the design system first: online, the manual builds this library with its own packages alone, and its next publication would fail without it. Install nothing system-wide: Node.js comes from NVM (`engines` in `package.json` names the versions), other tools run in Docker.
 
 ## Commands
 
@@ -94,6 +95,8 @@ src/
   choices/           Checkboxes, radio buttons, toggle buttons, segmented buttons and switches, with
                      their groups
   fields/            Text field, text area and dropdown
+  rich-text/         Editor for longer texts with its toolbar, its list of keys and its dialog for links;
+                     `editing/` holds everything that needs Tiptap
   selection/         Long list of options with a search, from which people choose one or several
   dialogs/           Dialogs, and where the focus goes when they open, close or show an error
   popovers/          Popovers, also those that other components open

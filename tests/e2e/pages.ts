@@ -26,6 +26,9 @@ export const PATHS = [
   '/guide/zahlen',
   '/instructions',
   '/notifications',
+  '/post',
+  '/post?older',
+  '/post?sent',
   '/progress',
   '/questions',
   '/selection',
@@ -123,7 +126,7 @@ export async function openByApp(page: Page, path: string): Promise<void> {
 }
 
 /**
- * Opens a page whose scripts take their time, as over a slow connection.
+ * Opens a page whose scripts take their time, as over a slow connection, and waits until people can see it.
  *
  * @param page - Tab of the browser.
  * @param path - Path of the page.
@@ -140,6 +143,11 @@ export async function openBeforeScripts(page: Page, path: string): Promise<() =>
   })
   await page.goto(path, { waitUntil: 'commit' })
   await page.locator('footer').waitFor()
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].every(
+      ({ sheet }) => sheet,
+    ),
+  )
   return async () => {
     deliverScripts()
     await waitForApp(page)

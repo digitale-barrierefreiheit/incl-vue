@@ -19,6 +19,10 @@ const nouns = { one: 'Sprache', many: 'Sprachen' }
   <DbfTextField v-model="text" />
   <!-- @vue-expect-error The browser never checks a field itself. -->
   <DbfTextField v-model="text" label="Name" required />
+  <!-- @vue-expect-error A text that people give headings and lists needs a label, too. -->
+  <DbfRichTextEditor v-model="text" />
+  <!-- @vue-expect-error The buttons of an editor show words, symbols or both. -->
+  <DbfRichTextEditor v-model="text" label="Text des Beitrags" labels="icons" />
   <!-- @vue-expect-error There is no such variant. -->
   <DbfButton variant="huge">Senden</DbfButton>
   <!-- @vue-expect-error A button that is not available says why. -->

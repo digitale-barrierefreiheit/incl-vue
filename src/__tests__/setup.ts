@@ -62,6 +62,11 @@ Object.assign(Element.prototype, {
   scrollBy: standIn,
   scrollTo: standIn,
 })
+Object.assign(Range.prototype, {
+  getClientRects: () => [],
+  getBoundingClientRect: () => new DOMRect(),
+})
+
 /**
  * Stands in for the part of the page that people see: all of the window.
  */
