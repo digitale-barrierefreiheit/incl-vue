@@ -4,7 +4,7 @@
  *
  * @module
  */
-import { onBeforeUnmount, onMounted, type ShallowRef } from 'vue'
+import { onBeforeUnmount, onMounted, type Ref } from 'vue'
 import { useClicksWithin } from '../shared/clicks-within.ts'
 import { measureTop, SMALLEST_MOVE } from '../shared/held-place.ts'
 import { fillHeight, limitHeight, measureOuterHeight, releaseHeight } from './column-height.ts'
@@ -82,7 +82,7 @@ function holdTitle(navigation: HTMLElement, title: Element, place: Place): void 
  *
  * @param navigation - The navigation.
  */
-export function useHeldTitles(navigation: Readonly<ShallowRef<HTMLElement | null>>): void {
+export function useHeldTitles(navigation: Readonly<Ref<HTMLElement | null>>): void {
   let isWaiting = false
   let heldScrollY = NaN
 

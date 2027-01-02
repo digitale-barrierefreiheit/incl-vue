@@ -22,10 +22,22 @@ describe('createAttention', () => {
    */
   let search: HTMLElement
 
+  /**
+   * Puts a button with only a symbol on the page.
+   *
+   * @param name - Name of the button.
+   * @returns The button.
+   */
+  function showSymbol(name: string): HTMLElement {
+    const button = document.body.appendChild(document.createElement('button'))
+    button.innerHTML = `<span class="icon"></span><span class="visually-hidden">${name}</span>`
+    return button
+  }
+
   beforeEach(() => {
     attention = createAttention()
-    print = document.body.appendChild(document.createElement('button'))
-    search = document.body.appendChild(document.createElement('button'))
+    print = showSymbol('Drucken')
+    search = showSymbol('Suchen')
   })
 
   afterEach(() => document.body.replaceChildren())
@@ -70,6 +82,14 @@ describe('createAttention', () => {
     expect(attention.findSymbol()).toBe(print)
   })
 
+  it('stays with the focus while the page moves under a pointer that rests', () => {
+    attention.focusOn(search)
+    expect(attention.pointAt(print, false)).toBe(false)
+    expect(attention.findSymbol()).toBe(search)
+    attention.loseFocus()
+    expect(attention.findSymbol()).toBe(print)
+  })
+
   it('leaves out what people have dismissed, until they come back to it', () => {
     attention.pointAt(print)
     attention.focusOn(search)
@@ -89,6 +109,20 @@ describe('createAttention', () => {
     print.remove()
     expect(attention.findSymbol()).toBe(search)
     search.hidden = true
+    expect(attention.findSymbol()).toBeNull()
+  })
+
+  it('knows whether the focus stands on a symbol', () => {
+    expect(attention.isFocusOnSymbol()).toBe(false)
+    attention.focusOn(search)
+    expect(attention.isFocusOnSymbol()).toBe(true)
+    search.append('Suchen')
+    expect(attention.isFocusOnSymbol()).toBe(false)
+  })
+
+  it('leaves out a symbol that shows words now', () => {
+    attention.focusOn(search)
+    search.append('Suchen')
     expect(attention.findSymbol()).toBeNull()
   })
 })

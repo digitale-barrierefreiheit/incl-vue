@@ -18,6 +18,7 @@ const {
   hint,
   error,
   optional = false,
+  asPageTitle = false,
   setting = false,
   disabled = false,
 } = defineProps<
@@ -36,6 +37,12 @@ const {
      * @default false
      */
     optional?: boolean
+    /**
+     * Whether the label is the title of the page. Only on a page that asks nothing else.
+     *
+     * @default false
+     */
+    asPageTitle?: boolean
     /**
      * Whether the dropdown shows a setting, which always has a value, instead of a question.
      *
@@ -82,7 +89,16 @@ const size = computed(
 </script>
 
 <template>
-  <LabeledField v-bind="$attrs" :label :hint :error :optional :setting :locked="disabled">
+  <LabeledField
+    v-bind="$attrs"
+    :label
+    :hint
+    :error
+    :optional
+    :as-page-title
+    :setting
+    :locked="disabled"
+  >
     <template #default="control">
       <div v-early-choices class="field-dropdown">
         <select

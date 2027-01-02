@@ -128,6 +128,19 @@ function liesInArea(target: URL, page: URL): boolean {
 }
 
 /**
+ * Tells whether a link leads to the page that is open.
+ *
+ * @param to - Path or address to which the link leads.
+ * @param address - Path of the open page with its query and its hash, if somebody knows it.
+ * @returns Whether it does.
+ */
+export function leadsToPage(to: string, address: string | undefined): boolean {
+  const page = readPage(address)
+  const target = page && parseAddress(to, page.href)
+  return target !== undefined && target.origin === page!.origin && isSamePage(target, page!)
+}
+
+/**
  * Finds the section of the current page to which a link leads.
  *
  * @param to - Path, address or section to which the link leads.

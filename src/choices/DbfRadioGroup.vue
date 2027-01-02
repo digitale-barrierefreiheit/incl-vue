@@ -20,6 +20,7 @@ const {
   hint,
   error,
   optional = false,
+  asPageTitle = false,
   setting = false,
   name,
 } = defineProps<
@@ -40,6 +41,12 @@ const {
      * @default false
      */
     optional?: boolean
+    /**
+     * Whether the legend is the title of the page. Only on a page that asks nothing else.
+     *
+     * @default false
+     */
+    asPageTitle?: boolean
     /**
      * Whether the group shows a setting, which always has a value, instead of a question.
      *
@@ -117,6 +124,7 @@ const groupDescription = computed(() =>
     :error
     :error-id
     :optional="optional && !setting"
+    :as-page-title
     :aria-describedby="groupDescription"
     :aria-invalid="Boolean(error)"
     :aria-required="!(optional || setting || isFilter) || undefined"

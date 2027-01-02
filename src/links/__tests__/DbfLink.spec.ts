@@ -14,6 +14,7 @@ import {
   type RouterHistory,
 } from 'vue-router'
 import { canonicalize, mountExample, renderExample } from '../../__tests__/examples.ts'
+import { openRouter } from '../../__tests__/routers.ts'
 import DbfLink from '../DbfLink.vue'
 
 /**
@@ -126,6 +127,13 @@ describe('DbfLink', () => {
 
   it('leaves the way to a section to a router that keeps the pages themselves behind the #', () => {
     expect(opensInRouter('#termine', createWebHashHistory())).toBe(true)
+  })
+
+  it('carries no mark on the page to which it leads, because only navigations say where people are', async () => {
+    const global = { plugins: [await openRouter('/start')] }
+    const link = mount(DbfLink, { props: { to: '/start' }, slots: { default: 'Start' }, global })
+    expect(link.findComponent(RouterLink).exists()).toBe(true)
+    expect(link.attributes('aria-current')).toBeUndefined()
   })
 
   it('passes attributes on to the link', () => {

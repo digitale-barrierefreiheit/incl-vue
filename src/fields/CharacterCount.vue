@@ -5,8 +5,8 @@
  * and read them out only while people write there and make a pause.
  */
 import { computed, ref, watch } from 'vue'
+import { watchTyping } from '../shared/typing-watch.ts'
 import { countCharactersLeft, describeCharactersLeft } from './character-count.ts'
-import { watchTyping } from './typing-watch.ts'
 
 const { area, text, limit } = defineProps<{
   /** Text area above the count, as soon as it stands on the page. */

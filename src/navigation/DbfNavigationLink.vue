@@ -6,6 +6,8 @@ import DbfLink from '../links/DbfLink.vue'
 import { useCurrentMark } from '../shared/current-link.ts'
 import type { CurrentMark } from '../shared/destination.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
+import { useEntryAttributes } from './also-in-menu.ts'
+import { useAreaCheck } from './marked-area.ts'
 
 defineOptions({ inheritAttrs: false })
 
@@ -49,13 +51,23 @@ const ARIA_CURRENT: Record<CurrentMark, 'page' | 'true' | 'location'> = {
 }
 
 /**
+ * Tells whether the link may be marked as the area in which a page lies.
+ */
+const isArea = useAreaCheck()
+
+/**
  * Mark of the link if it is the current one.
  */
-const mark = useCurrentMark(() => ({ to, current }))
+const mark = useCurrentMark(() => ({ to, current, isPageOnly: !isArea(to) }))
+
+/**
+ * Attributes of an entry that stands in the menu, too.
+ */
+const entryAttributes = useEntryAttributes()
 </script>
 
 <template>
-  <li>
+  <li v-bind="entryAttributes">
     <DbfLink :to :sign-in-required :aria-current="mark && ARIA_CURRENT[mark]" v-bind="$attrs">
       <slot />
     </DbfLink>

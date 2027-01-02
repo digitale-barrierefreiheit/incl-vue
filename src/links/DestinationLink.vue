@@ -40,6 +40,12 @@ defineSlots<{
 }>()
 
 /**
+ * Takes away the mark that the router of an app gives every link to the open page. Only links of a navigation carry one,
+ * and they say so themselves.
+ */
+const UNMARKED = { 'aria-current': undefined }
+
+/**
  * Component with which the app renders its links.
  */
 const LinkComponent = inject(LINK_COMPONENT, PlainLink)
@@ -81,7 +87,14 @@ const symbolMeanings = computed(() =>
 </script>
 
 <template>
-  <component :is="LinkComponent" :to :external="opensInBrowser" :hreflang :class="classes">
+  <component
+    :is="LinkComponent"
+    :to
+    :external="opensInBrowser"
+    :hreflang
+    :class="classes"
+    v-bind="UNMARKED"
+  >
     <slot />
     <FileDetails v-if="file" :file />
     <span v-if="symbolMeanings" class="visually-hidden">{{ ` (${symbolMeanings})` }}</span>

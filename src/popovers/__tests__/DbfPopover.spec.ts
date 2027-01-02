@@ -169,6 +169,17 @@ describe('DbfPopover', () => {
     expect(hide).not.toHaveBeenCalled()
   })
 
+  it('stays open while the focus goes to what is around it, as after a click on its words', () => {
+    const example = mountExample(
+      `<main id="content" tabindex="-1">
+        <DbfPopover label="Ansicht"><p>Eine Erklärung</p></DbfPopover>
+      </main>`,
+    )
+    findSurface(example).showPopover()
+    example.get<HTMLElement>('#content').element.focus()
+    expect(isPopoverOpen(findSurface(example))).toBe(true)
+  })
+
   it('closes as soon as the focus leaves its button and its surface', () => {
     const example = mountExample(
       '<DbfPopover label="Ansicht"><a href="/">Mehr</a></DbfPopover><button id="next">Danach</button>',

@@ -7,9 +7,10 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent } from 'vue'
 import { mountExample } from '../../__tests__/examples.ts'
+import { listMarks } from '../../__tests__/page-links.ts'
 import { openRouter } from '../../__tests__/routers.ts'
 import { openServerPage } from '../../__tests__/server-pages.ts'
-import { listMarks, PAPERS } from './trees.ts'
+import { PAPERS } from './trees.ts'
 
 /**
  * Shows a tree in an app that has already opened a page.

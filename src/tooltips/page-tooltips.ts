@@ -40,6 +40,11 @@ export function beginTooltips(): () => void {
   let wait: ReturnType<typeof setTimeout> | undefined
 
   /**
+   * Whether people have pressed a key last, and not clicked.
+   */
+  let usesKeys = false
+
+  /**
    * Lets the sign name the symbol to which people attend, or none.
    */
   function changeSign(): void {
@@ -60,8 +65,8 @@ export function beginTooltips(): () => void {
   }
 
   /**
-   * Follows the pointer. It may rest on the sign too if somebody moves it there. If the sign opens under it, browsers
-   * only report `pointerover`.
+   * Follows the pointer. It may rest on the sign too if somebody moves it there. If the sign opens under it or the page
+   * moves under it, browsers only report `pointerover`.
    *
    * @param event - Move of the pointer, which may also leave the window.
    */
@@ -69,8 +74,31 @@ export function beginTooltips(): () => void {
     const isOnSign = target === sign.element
     if (isOnSign && type === 'pointerover') return
     const symbol = isOnSign ? sign.symbol() : findSymbol(target)
-    const isNews = attention.pointAt(pointerType === 'touch' ? null : symbol)
+    const isNews = attention.pointAt(
+      pointerType === 'touch' ? null : symbol,
+      type === 'pointermove',
+    )
     if (isNews) changeSignAfter(symbol && sign.symbol() ? 0 : RESTING_TIME)
+  }
+
+  /**
+   * Notes how people use the page. When an arrow key leads to the next radio button, Safari does not say that the focus
+   * is to be seen there.
+   *
+   * @param press - Key or click.
+   */
+  function noteKeyOrClick(press: Event): void {
+    usesKeys = press.type === 'keydown'
+  }
+
+  /**
+   * Lets the sign name a symbol with the focus at once.
+   *
+   * @param symbol - Control with only a symbol, or `null` if the focus is somewhere else.
+   */
+  function nameFocused(symbol: HTMLElement | null): void {
+    attention.focusOn(symbol)
+    changeSignAfter(0)
   }
 
   /**
@@ -79,9 +107,15 @@ export function beginTooltips(): () => void {
    * @param event - Focus that comes to an element.
    */
   function followFocus({ target }: FocusEvent): void {
-    const isByKey = target instanceof Element && target.matches(':focus-visible')
-    attention.focusOn(isByKey ? findSymbol(target) : null)
-    changeSignAfter(0)
+    const isByKey = usesKeys || (target as Element).matches(':focus-visible')
+    nameFocused(isByKey ? findSymbol(target) : null)
+  }
+
+  /**
+   * Names the symbol with the focus if a key has just hidden its name, such as together with those of all areas.
+   */
+  function followHiddenName(): void {
+    if (usesKeys && !attention.isFocusOnSymbol()) nameFocused(findSymbol(document.activeElement))
   }
 
   /**
@@ -159,8 +193,11 @@ export function beginTooltips(): () => void {
   document.addEventListener('pointerover', followPointer, options)
   document.addEventListener('pointermove', followPointer, options)
   document.documentElement.addEventListener('pointerleave', followPointer, options)
+  document.addEventListener('keydown', noteKeyOrClick, early)
+  document.addEventListener('pointerdown', noteKeyOrClick, early)
   document.addEventListener('focusin', followFocus, options)
   document.addEventListener('focusout', leaveFocus, options)
+  document.addEventListener('click', followHiddenName, options)
   document.addEventListener('mousedown', dismissByClick, options)
   document.addEventListener('beforeinput', dismissName, options)
   document.addEventListener('beforetoggle', makeRoom, early)

@@ -95,6 +95,25 @@ test('opens and closes only once with a double click and with a held Enter key',
   await expect(findPopover(page)).toBeVisible()
 })
 
+test('stays open while people click in it, although the focus goes to the main element around it', async ({
+  page,
+}) => {
+  await openPage(page, '/drafts')
+  await findButton(page).click()
+  await waitForNextClick(page)
+  await findPopover(page).getByText('Große Buchstaben').click()
+  await expect(findPopover(page).getByRole('switch')).toBeChecked()
+  await expect(findPopover(page)).toBeVisible()
+
+  await waitForNextClick(page)
+  await page.getByRole('button', { name: 'Was ist ein Entwurf?' }).click()
+  await waitForNextClick(page)
+  const explanation = page.getByText('Ein Entwurf ist ein Text, den noch niemand')
+  await explanation.click()
+  await expect(page.locator('main')).toBeFocused()
+  await expect(explanation).toBeVisible()
+})
+
 test('closes when another one opens', async ({ page }) => {
   await openPage(page, '/drafts')
   await findButton(page).click()

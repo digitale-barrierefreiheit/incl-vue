@@ -188,6 +188,61 @@ describe('useTooltips', () => {
       expect(readName()).toBeNull()
     })
 
+    it('shows the name for a focus that comes with a key, also where a browser draws no ring then', () => {
+      vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function (
+        this: Element,
+        selector,
+      ) {
+        return selector === ':focus-visible'
+          ? false
+          : Element.prototype.matches.call(this, selector)
+      })
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      ;(print.element as HTMLElement).focus()
+      vi.runAllTimers()
+      expect(readName()).toBeNull()
+      press(print.element, 'ArrowRight')
+      ;(search.element as HTMLElement).focus()
+      vi.runAllTimers()
+      expect(readName()).toBe('Suchen')
+    })
+
+    it('stays with the focus while the page moves under the pointer', () => {
+      ;(print.element as HTMLElement).focus()
+      point(search.element, 'mouse', 'pointerover')
+      vi.runAllTimers()
+      expect(readName()).toBe('Drucken')
+      point(search.element)
+      vi.runAllTimers()
+      expect(readName()).toBe('Suchen')
+    })
+
+    it.each([
+      ['at once if a key has hidden it', 'keydown', 'Berichte'],
+      ['not if a click has hidden it', 'pointerdown', null],
+    ])('shows a name %s', (_, type, name) => {
+      const area = document.body.appendChild(document.createElement('button'))
+      area.innerHTML = '<span class="icon"></span><span>Berichte</span>'
+      area.addEventListener('click', () => (area.lastElementChild!.className = 'visually-hidden'))
+      area.dispatchEvent(new Event(type, { bubbles: true }))
+      area.focus()
+      vi.runAllTimers()
+      expect(readName()).toBeNull()
+      area.click()
+      vi.advanceTimersByTime(0)
+      expect(readName()).toBe(name)
+    })
+
+    it('does not show a name again that people have dismissed, although they press its button', () => {
+      ;(print.element as HTMLElement).focus()
+      vi.runAllTimers()
+      press(print.element, 'Escape')
+      press(print.element, 'Enter')
+      ;(print.element as HTMLElement).click()
+      vi.runAllTimers()
+      expect(readName()).toBeNull()
+    })
+
     it('shows no name to a finger', () => {
       point(print.element, 'touch')
       vi.runAllTimers()

@@ -4,6 +4,7 @@
  *
  * @module
  */
+import { nameOf } from './symbols.ts'
 
 /**
  * What people attend to, and what they have dismissed.
@@ -13,9 +14,11 @@ export interface Attention {
    * Notes where the pointer is.
    *
    * @param symbol - Control with only a symbol under the pointer, or `null` if there is none.
+   * @param hasMoved - Whether people have moved the pointer. Otherwise the page has moved under it, and the focus
+   *   comes first as before.
    * @returns Whether that is news, and not one more move at the same place.
    */
-  pointAt(symbol: HTMLElement | null): boolean
+  pointAt(symbol: HTMLElement | null, hasMoved?: boolean): boolean
   /**
    * Notes where the focus of the keyboard is.
    *
@@ -38,6 +41,12 @@ export interface Attention {
    * @returns Whether the symbol with the focus comes first.
    */
   isWithFocus(): boolean
+  /**
+   * Tells whether the focus stands on a symbol whose name people do not see beside it.
+   *
+   * @returns Whether that symbol is known and still has no words.
+   */
+  isFocusOnSymbol(): boolean
 }
 
 /**
@@ -47,13 +56,13 @@ export interface Attention {
 const LAYERS = ['.popover:popover-open', 'dialog:modal']
 
 /**
- * Tells whether a control is there and nothing lies above it.
+ * Tells whether a control still shows only a symbol, and nothing lies above it.
  *
  * @param symbol - Control with only a symbol.
- * @returns Whether people can reach it.
+ * @returns Whether people can reach it and need its name.
  */
 function isWithinReach(symbol: HTMLElement): boolean {
-  if (symbol.getClientRects().length === 0) return false
+  if (!nameOf(symbol)) return false
   const layer = LAYERS.find((open) => document.querySelector(open))
   return !layer || symbol.closest(layer) !== null
 }
@@ -85,12 +94,12 @@ export function createAttention(): Attention {
   let hasFocusMovedLast = false
 
   return {
-    pointAt(symbol) {
+    pointAt(symbol, hasMoved = true) {
       if (symbol === pointed && !hasFocusMovedLast) return false
       if (symbol && symbol !== pointed) dismissed.delete(symbol)
       pointed = symbol
-      hasFocusMovedLast = false
-      return true
+      if (hasMoved) hasFocusMovedLast = false
+      return !hasFocusMovedLast
     },
     focusOn(symbol) {
       if (symbol) dismissed.delete(symbol)
@@ -111,5 +120,6 @@ export function createAttention(): Attention {
       return next ?? null
     },
     isWithFocus: () => hasFocusMovedLast,
+    isFocusOnSymbol: () => nameOf(focused) !== '',
   }
 }

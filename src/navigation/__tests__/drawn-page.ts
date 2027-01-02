@@ -39,12 +39,21 @@ export interface View {
   scrollTop: number
   /** Whether the pointer lies on the navigation. */
   hasPointer: boolean
+  /** Distance that a column keeps to both edges of the window. */
+  edge: number
 }
 
 /**
  * The page as people see it when a test begins.
  */
-const FIRST_VIEW: View = { window: 600, text: 3000, scrollY: 0, scrollTop: 0, hasPointer: false }
+const FIRST_VIEW: View = {
+  window: 600,
+  text: 3000,
+  scrollY: 0,
+  scrollTop: 0,
+  hasPointer: false,
+  edge: EDGE,
+}
 
 /**
  * The page as people see it now.
@@ -63,7 +72,8 @@ const styleSheet = document.createElement('style')
  */
 function placeNavigation(isBesideText: boolean): void {
   const largest = view.window - 2 * EDGE
-  const rule = `nav { position: sticky; top: ${EDGE}px; max-height: ${largest}px }`
+  const column = `nav, header { position: sticky; top: ${view.edge}px; max-height: ${largest}px }`
+  const rule = `${column} header nav { position: static }`
   styleSheet.textContent = isBesideText ? rule : ''
 }
 

@@ -10,6 +10,7 @@ import type { Router } from 'vue-router'
 import { mountExample } from '../../__tests__/examples.ts'
 import { openRouter } from '../../__tests__/routers.ts'
 import { openServerPage } from '../../__tests__/server-pages.ts'
+import { expectWarning } from '../../__tests__/warnings.ts'
 import { clickTitle, listOpenGroups } from './groups.ts'
 
 /**
@@ -106,5 +107,17 @@ describe('DbfNavigationGroup', () => {
     start()
     await flushPromises()
     expect(listOpenGroups(container)).toEqual(['Marke'])
+  })
+
+  it('tells the developer that a list cannot hold it', () => {
+    mountExample(`
+      <DbfNavigation label="Kapitel">
+        <DbfNavigationList>
+          <DbfNavigationGroup title="Marke">
+            <DbfNavigationLink to="/marke">Alles</DbfNavigationLink>
+          </DbfNavigationGroup>
+        </DbfNavigationList>
+      </DbfNavigation>`)
+    expectWarning('A group stands beside a list, not in it')
   })
 })

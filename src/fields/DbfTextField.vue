@@ -3,8 +3,9 @@
  * Text field for one line, such as a name, an email address or a postcode. The browser never checks
  * the text: the form does, and says in its own words what is wrong.
  */
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import type { ControlAttributes } from '../shared/native-attributes.ts'
+import { useUnreportedText } from '../shared/unreported-text.ts'
 import LabeledField from './LabeledField.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -14,6 +15,7 @@ const {
   hint,
   error,
   optional = false,
+  asPageTitle = false,
   readonly = false,
   disabled = false,
   inputmode = 'text',
@@ -32,6 +34,12 @@ const {
      * @default false
      */
     optional?: boolean
+    /**
+     * Whether the label is the title of the page. Only on a page that asks nothing else.
+     *
+     * @default false
+     */
+    asPageTitle?: boolean
     /**
      * Whether people can read the text but not change it here. Only with a `hint` that says why.
      *
@@ -75,13 +83,24 @@ const ADDRESS_ATTRIBUTES = {
 const typingAttributes = computed(() =>
   inputmode === 'email' || inputmode === 'url' ? ADDRESS_ATTRIBUTES : {},
 )
+
+useUnreportedText(useTemplateRef<HTMLInputElement>('input'), value)
 </script>
 
 <template>
-  <LabeledField v-bind="$attrs" :label :hint :error :optional :locked="readonly || disabled">
+  <LabeledField
+    v-bind="$attrs"
+    :label
+    :hint
+    :error
+    :optional
+    :as-page-title
+    :locked="readonly || disabled"
+  >
     <template #default="control">
       <input
         v-bind="{ ...control, ...typingAttributes }"
+        ref="input"
         v-model="value"
         class="field-input"
         :inputmode

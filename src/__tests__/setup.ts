@@ -44,6 +44,26 @@ function drawBoxes(this: Element): DOMRect[] {
 }
 
 /**
+ * Stands in for the width of an element: one pixel for text that only screen readers get, none for everything else.
+ */
+const WIDTH: PropertyDescriptor & ThisType<HTMLElement> = {
+  configurable: true,
+  get() {
+    return this.matches('.visually-hidden') && drawBoxes.call(this).length > 0 ? 1 : 0
+  },
+}
+
+/**
+ * Stands in for the text that a page shows: all of it, because nothing is hidden without styles.
+ */
+const SHOWN_TEXT: PropertyDescriptor & ThisType<HTMLElement> = {
+  configurable: true,
+  get() {
+    return this.textContent
+  },
+}
+
+/**
  * Stands in for the property that takes an element with everything in it out of reach.
  */
 const INERT: PropertyDescriptor & ThisType<HTMLElement> = {
@@ -78,7 +98,11 @@ const VISIBLE_PART = {
   scale: 1,
 }
 
-Object.defineProperty(HTMLElement.prototype, 'inert', INERT)
+Object.defineProperties(HTMLElement.prototype, {
+  inert: INERT,
+  innerText: SHOWN_TEXT,
+  offsetWidth: WIDTH,
+})
 Object.assign(document, { elementFromPoint: () => null })
 Object.assign(window, {
   scrollBy: standIn,

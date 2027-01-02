@@ -7,6 +7,7 @@
 import { computed, getCurrentInstance, onMounted, useTemplateRef, watch, type Ref } from 'vue'
 import { useRoutedApp } from '../shared/app-router.ts'
 import { useHoldsCurrentLink } from '../shared/current-link.ts'
+import { warnWhen } from '../shared/developer-warnings.ts'
 import { ignoreHeldEnter } from '../shared/held-key.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { hasProp } from '../shared/node-props.ts'
@@ -88,6 +89,10 @@ watch([holdsCurrentLink, () => app.$route?.path], ([holdsIt]) => {
 onNewPage(() => {
   if (summary.value!.closest(FOLDING_MENU)) openByItself(holdsCurrentLink.value)
 })
+warnWhen(
+  () => summary.value!.matches('ul > details > summary'),
+  'A group stands beside a list, not in it. Put it directly into the navigation.',
+)
 </script>
 
 <template>

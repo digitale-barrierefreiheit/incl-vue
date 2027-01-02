@@ -23,6 +23,7 @@ const {
   hint,
   error,
   optional = false,
+  asPageTitle = false,
 } = defineProps<
   ControlAttributes & {
     /** Id for the first available checkbox, to which the error summary leads. */
@@ -41,6 +42,12 @@ const {
      * @default false
      */
     optional?: boolean
+    /**
+     * Whether the legend is the title of the page. Only on a page that asks nothing else.
+     *
+     * @default false
+     */
+    asPageTitle?: boolean
   }
 >()
 
@@ -136,6 +143,7 @@ function connectCheckbox(node: VNode): Record<string, unknown> {
     :error
     :error-id
     :optional
+    :as-page-title
     :aria-describedby="groupDescription"
   >
     <div :class="holdsToggleButtons ? 'actions' : 'field-choices'">

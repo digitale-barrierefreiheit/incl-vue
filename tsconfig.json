@@ -4,7 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": ["node"],
+    "types": ["node", "@nuxt/nitro-server/augments"],
     "strict": true,
     "noImplicitOverride": true,
     "noUncheckedIndexedAccess": true,
@@ -19,6 +19,6 @@
     "strictTemplates": true,
     "dataAttributes": ["data-*"]
   },
-  "include": ["*.config.ts", "lint", "src", "tests"],
+  "include": ["*.config.ts", "demo/serve.ts", "lint", "src", "tests"],
   "exclude": ["tests/app"]
 }

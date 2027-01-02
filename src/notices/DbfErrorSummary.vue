@@ -9,6 +9,7 @@ import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { goToField } from './field-navigation.ts'
 import { TYPE_LABELS } from './notice-types.ts'
 import NoticeHeading from './NoticeHeading.vue'
+import { showBeginning } from './served-summary.ts'
 
 const {
   title,
@@ -67,7 +68,8 @@ function followLink(event: MouseEvent, id: string): void {
 }
 
 onMounted(() => {
-  if (!summary.value?.hasAttribute('autofocus')) takeFocus()
+  if (summary.value?.hasAttribute('autofocus')) showBeginning(summary.value)
+  else takeFocus()
 })
 
 watch(() => errors, takeFocus, { flush: 'post' })

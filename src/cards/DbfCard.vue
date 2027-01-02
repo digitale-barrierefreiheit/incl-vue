@@ -8,12 +8,14 @@ import DbfLink from '../links/DbfLink.vue'
 import type { HeadingLevel } from '../shared/heading.ts'
 import type { ElementAttributes } from '../shared/native-attributes.ts'
 import { Paragraphs } from '../shared/Paragraphs.ts'
+import type { Picture } from '../shared/picture.ts'
 
 const {
   headingLevel,
   emphasis = false,
   to,
   signInRequired = false,
+  image,
 } = defineProps<
   ElementAttributes & {
     /** Level of the title, one below the heading above the list. */
@@ -32,6 +34,8 @@ const {
      * @default false
      */
     signInRequired?: boolean
+    /** Picture at the top of a card without emphasis. It gets an empty alternative text. */
+    image?: Picture
   }
 >()
 
@@ -40,6 +44,8 @@ defineSlots<{
   title(): unknown
   /** One to three sentences. */
   default(): unknown
+  /** Facts below the text, each in an `<li>`. */
+  facts?(): unknown
 }>()
 
 /**
@@ -50,6 +56,7 @@ const destination = computed(() => (emphasis ? undefined : to))
 
 <template>
   <li class="card" :class="emphasis ? 'card-emphasis' : 'card-raised'">
+    <img v-if="image && !emphasis" class="card-picture" v-bind="image" alt="" />
     <component :is="`h${headingLevel}`" class="card-title">
       <DbfLink v-if="destination" :to="destination" :sign-in-required>
         <slot name="title" />
@@ -57,5 +64,8 @@ const destination = computed(() => (emphasis ? undefined : to))
       <slot v-else name="title" />
     </component>
     <Paragraphs><slot /></Paragraphs>
+    <ul v-if="$slots.facts" class="facts" role="list">
+      <slot name="facts" />
+    </ul>
   </li>
 </template>

@@ -16,7 +16,7 @@ export const DOUBLE_CLICK_TIME = 500
  *
  * @param event - Click or key.
  */
-function hold(event: Event): void {
+export function hold(event: Event): void {
   event.preventDefault()
   event.stopPropagation()
 }
@@ -88,4 +88,23 @@ export function ignoreHeldKey(): void {
 export function ignoreSecondPress(time: number = DOUBLE_CLICK_TIME): () => void {
   ignoreHeldKey()
   return ignoreClicks(time)
+}
+
+/**
+ * Creates a check for the presses on a button, or on several that belong together. Unlike `ignoreSecondPress()`, it lets
+ * every other button answer at once, and a second press with the space bar counts as little as one with the pointer.
+ *
+ * @returns Tells whether a press counts, and is not the second one of a double click.
+ */
+export function createPressCheck(): (press: Event) => boolean {
+  /**
+   * Time of the last press that has counted.
+   */
+  let countedAt = -Infinity
+
+  return ({ timeStamp }) => {
+    if (timeStamp - countedAt < DOUBLE_CLICK_TIME) return false
+    countedAt = timeStamp
+    return true
+  }
 }

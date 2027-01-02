@@ -3,8 +3,9 @@
  *
  * @module
  */
+import type { VueWrapper } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { ref } from 'vue'
+import { ref, type Ref } from 'vue'
 import { canonicalize, mountExample, renderExample } from '../../__tests__/examples.ts'
 import { expectWarning } from '../../__tests__/warnings.ts'
 
@@ -130,5 +131,68 @@ describe('DbfTextField', () => {
     name.value = 'Clara'
     await field.vm.$nextTick()
     expect(input.element.value).toBe('Clara')
+  })
+})
+
+describe('a text that a program for speech input writes without telling the page', () => {
+  /**
+   * Fields of an app that asks for a name, in a form, and for a place outside it.
+   */
+  interface ShownFields {
+    /** The page. */
+    page: VueWrapper
+    /** What the app knows of the name. */
+    name: Ref<string>
+    /** What the app knows of the place. */
+    place: Ref<string>
+    /** Input for the name. */
+    nameInput: HTMLInputElement
+    /** Input for the place. */
+    placeInput: HTMLInputElement
+  }
+
+  /**
+   * Shows the fields. The app says what is wrong as soon as people send the form without a name.
+   *
+   * @returns The fields.
+   */
+  function mountFields(): ShownFields {
+    const [name, place, error] = [ref(''), ref(''), ref('')]
+    const page = mountExample(
+      `<form @submit.prevent="check"><DbfTextField v-model="name" label="Name" :error="error" /></form>
+      <DbfTextField v-model="place" label="Ort" />`,
+      {
+        name,
+        place,
+        error,
+        check: () => (error.value = name.value ? '' : 'Gib deinen Namen ein.'),
+      },
+    )
+    const [nameInput, placeInput] = page.findAll('input').map(({ element }) => element)
+    return { page, name, place, nameInput: nameInput!, placeInput: placeInput! }
+  }
+
+  it('reaches the app and stays in the field when people send the form', async () => {
+    const { page, name, nameInput } = mountFields()
+    nameInput.value = 'Kim Beispiel'
+    await page.get('form').trigger('submit')
+    expect(name.value).toBe('Kim Beispiel')
+    expect(nameInput.value).toBe('Kim Beispiel')
+    expect(page.find('.field-error').exists()).toBe(false)
+  })
+
+  it('reaches the app when people leave the field', () => {
+    const { place, placeInput } = mountFields()
+    placeInput.focus()
+    placeInput.value = 'Musterstadt'
+    placeInput.blur()
+    expect(place.value).toBe('Musterstadt')
+  })
+
+  it('waits while people send another form', async () => {
+    const { page, place, placeInput } = mountFields()
+    placeInput.value = 'Musterstadt'
+    await page.get('form').trigger('submit')
+    expect(place.value).toBe('')
   })
 })

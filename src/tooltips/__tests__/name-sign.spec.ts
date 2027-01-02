@@ -69,6 +69,18 @@ describe('createNameSign', () => {
     expect(sign.element.parentElement).toBe(layer)
   })
 
+  it.each(['app-areas', 'field-password'])(
+    'stands beside a symbol in .%s, and below every other',
+    (name) => {
+      const around = document.body.appendChild(document.createElement('div'))
+      around.className = name
+      sign.show(showSymbol('Berichte', around))
+      expect(sign.element.className).toBe('tooltip tooltip-beside')
+      sign.show(showSymbol('Drucken'))
+      expect(sign.element.className).toBe('tooltip')
+    },
+  )
+
   it('leaves', () => {
     sign.show(showSymbol('Drucken'))
     sign.hide()

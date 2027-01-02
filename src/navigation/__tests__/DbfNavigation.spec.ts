@@ -5,60 +5,16 @@
  * @module
  */
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { defineComponent, ref } from 'vue'
 import { canonicalize, mountExample } from '../../__tests__/examples.ts'
+import { listMarks, openPage, readHtml } from '../../__tests__/page-links.ts'
 import { openRouter } from '../../__tests__/routers.ts'
 import { openServerPage } from '../../__tests__/server-pages.ts'
 import { expectWarning } from '../../__tests__/warnings.ts'
 import { listOpenGroups } from './groups.ts'
 
-/**
- * Shows a navigation in an app without a router.
- *
- * @param address - Address of the page.
- * @param template - Template of the navigation.
- * @param state - Values and functions that the template uses.
- * @returns The mounted navigation.
- */
-async function openPage(
-  address: string,
-  template: string,
-  state?: Record<string, unknown>,
-): Promise<VueWrapper> {
-  window.history.replaceState(null, '', address)
-  const page = mountExample(template, state)
-  await flushPromises()
-  return page
-}
-
-/**
- * Reads the HTML of a page in canonical form, without what every link says about the text behind it.
- *
- * @param page - Mounted page.
- * @returns The HTML.
- */
-function readHtml(page: VueWrapper): string {
-  return canonicalize(page.html({ raw: true })).replaceAll(' data-followed-by="space"', '')
-}
-
-/**
- * Lists the marked entries and titles inside an element.
- *
- * @param page - Element around the navigation.
- * @returns The words of each with its `aria-current`.
- */
-function listMarks(page: Element): string[] {
-  return [...page.querySelectorAll('[aria-current]')].map(
-    (entry) => `${entry.textContent}: ${entry.getAttribute('aria-current')}`,
-  )
-}
-
 describe('DbfNavigation', () => {
-  afterEach(() => {
-    window.history.replaceState(null, '', '/')
-  })
-
   it('stands in a row under a menu', async () => {
     const page = await openPage(
       '/komponenten/navigation',

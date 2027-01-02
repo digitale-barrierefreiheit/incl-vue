@@ -53,6 +53,10 @@ warnWhen(
   () => isPropMixed(plainCards.value, 'to'),
   'Either every card of a list has a `to` or none.',
 )
+warnWhen(
+  () => isPropMixed(plainCards.value, 'image'),
+  'Either every card of a list has an `image` or none.',
+)
 warnWhen(() => joined && plainCards.value.length > 0, 'Only cards with `emphasis` can be `joined`.')
 </script>
 

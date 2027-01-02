@@ -8,6 +8,7 @@ import { config, flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defineComponent, ref } from 'vue'
 import { createRouter, createWebHistory, type Router, type RouteRecordRaw } from 'vue-router'
+import { waitForDrawing } from '../../__tests__/drawing.ts'
 import { mountExample } from '../../__tests__/examples.ts'
 import { useColumn } from '../../tabs/__tests__/column.ts'
 import { clickTitle, findGroup, listOpenGroups } from './groups.ts'
@@ -94,6 +95,15 @@ const PAGES: RouteRecordRaw[] = [
   })),
   definePage('/anleitung', INSTRUCTIONS),
   definePage('/themen', TOPICS),
+  definePage(
+    '/schritt/:step',
+    '<p class="kicker">Schritt 2 von 3</p><h1>Wie viel geprüft wird</h1>',
+  ),
+  definePage(
+    '/schritt-mit-hinweis',
+    `<p class="kicker">Schritt 3 von 3</p>
+     <h1 aria-describedby="hinweis">Wer bis wann prüft</h1><p id="hinweis">Fast fertig.</p>`,
+  ),
   definePage('/suche/:words', '<h1>Suche nach {{ $route.params.words }}</h1>'),
   definePage(
     '/kontakt',
@@ -186,7 +196,7 @@ async function openApp(
 async function followLink(link: HTMLElement): Promise<void> {
   link.focus()
   link.click()
-  await flushPromises()
+  await waitForDrawing()
 }
 
 /**
@@ -204,15 +214,6 @@ async function arrive(leave: () => void): Promise<void> {
 }
 
 /**
- * Waits until the router has scrolled, which Nuxt does one frame after the page stands there.
- */
-async function waitForScrolling(): Promise<void> {
-  for (let frame = 0; frame < 3; frame++) {
-    await new Promise((resolve) => requestAnimationFrame(resolve))
-  }
-}
-
-/**
  * Goes back or forward in the history, as with „Zurück“ and „Vorwärts“. The browser itself scrolls to the
  * place that it knows of the entry, before the router opens the page.
  *
@@ -224,7 +225,7 @@ async function travel(step: number): Promise<void> {
     window.addEventListener('popstate', scrollByItself, { once: true })
     window.history.go(step)
   })
-  await waitForScrolling()
+  await waitForDrawing()
 }
 
 /**
@@ -267,6 +268,31 @@ describe('a new page', () => {
     expect(title.hasAttribute('tabindex')).toBe(false)
   })
 
+  it('gets the focus only after the router has scrolled, or a low window would not show its title', async () => {
+    const router = await openApp('/')
+    await router.push('/kb')
+    await flushPromises()
+    expect(find('h1').textContent).toBe('Wissen')
+    expect(document.activeElement).toBe(document.body)
+    await waitForDrawing()
+    expect(document.activeElement).toBe(find('h1'))
+  })
+
+  it('is read out with the line above its title, which says how far people are', async () => {
+    const router = await openApp('/')
+    await router.push('/schritt/2')
+    await waitForDrawing()
+    expect(find('h1').ariaDescribedByElements).toEqual([find('.kicker')])
+  })
+
+  it('keeps the description that the app has given to its title', async () => {
+    const router = await openApp('/')
+    await router.push('/schritt-mit-hinweis')
+    await waitForDrawing()
+    expect(document.activeElement).toBe(find('h1'))
+    expect(find('h1').ariaDescribedByElements).toBeUndefined()
+  })
+
   it('keeps the focus on its title while people look into another window', async () => {
     await openApp('/')
     await followLink(find('a[href="/kb"]'))
@@ -300,7 +326,7 @@ describe('a new page', () => {
     async (hash, title) => {
       const router = await openApp('/')
       await router.push(`/fragen${hash}`)
-      await flushPromises()
+      await waitForDrawing()
       expect(document.activeElement?.textContent).toBe(title)
     },
   )
@@ -332,17 +358,17 @@ describe('a new page', () => {
     const router = await openApp('/')
     find('a[href="/kb"]').focus()
     await router.push('/termine')
-    await flushPromises()
+    await waitForDrawing()
     expect(document.activeElement).toBe(find('a[href="/kb"]'))
     hasEvents.value = true
-    await flushPromises()
+    await waitForDrawing()
     expect(document.activeElement).toBe(find('h1'))
   })
 
   it('gets the focus also if it only changes the words of its title', async () => {
     const router = await openApp('/kb/recht')
     await router.push('/kb/technik')
-    await flushPromises()
+    await waitForDrawing()
     expect(document.activeElement?.textContent).toBe('technik')
   })
 
@@ -350,7 +376,7 @@ describe('a new page', () => {
     const router = await openApp('/suche/log')
     find('#suche').focus()
     await router.push('/suche/logo')
-    await flushPromises()
+    await waitForDrawing()
     expect(find('h1').textContent).toBe('Suche nach logo')
     expect(document.activeElement).toBe(find('#suche'))
   })
@@ -358,7 +384,7 @@ describe('a new page', () => {
   it('leaves the focus where the app itself has put it', async () => {
     const router = await openApp('/kb')
     await router.push('/kontakt')
-    await flushPromises()
+    await waitForDrawing()
     expect(document.activeElement).toBe(find('main input'))
   })
 
@@ -369,7 +395,7 @@ describe('a new page', () => {
       find<HTMLDetailsElement>('details').open = true
       find('a[href="/kb"]').focus()
       await router.push(address)
-      await flushPromises()
+      await waitForDrawing()
       expect(document.activeElement).toBe(find('a[href="/kb"]'))
       expect(find<HTMLDetailsElement>('details').open).toBe(true)
     },
@@ -447,7 +473,7 @@ describe('a page to which people come back', () => {
     await followLink(find('main a[href="/kb/recht"]'))
     await arrive(() => window.history.back())
     window.scrollTo({ left: 0, top: 0 })
-    await waitForScrolling()
+    await waitForDrawing()
     expect(window.scrollTo).toHaveBeenLastCalledWith({ left: 0, top: 700, behavior: 'instant' })
   })
 
@@ -503,7 +529,7 @@ describe('a page to which people come back', () => {
     await travel(-2)
     vi.mocked(window.scrollTo).mockClear()
     await followLinkToSection(find('main a[href="#themen"]'))
-    await waitForScrolling()
+    await waitForDrawing()
     expect(window.scrollTo).not.toHaveBeenCalled()
   })
 
@@ -517,7 +543,7 @@ describe('a page to which people come back', () => {
   it('has the focus on the first other text in the window if there is no heading either', async () => {
     const router = await openApp('/satzung')
     await router.push('/')
-    await flushPromises()
+    await waitForDrawing()
     await travel(-1)
     expect(document.activeElement?.textContent).toBe('Paragraf 2')
   })
@@ -548,7 +574,7 @@ describe('a page to which people come back', () => {
     await followLink(find('#android-tab'))
     vi.stubGlobal('scrollY', 900)
     await router.push('/')
-    await flushPromises()
+    await waitForDrawing()
     await travel(-1)
     expect(window.scrollTo).toHaveBeenLastCalledWith({ left: 0, top: 900, behavior: 'instant' })
   })
@@ -560,7 +586,7 @@ describe('a page to which people come back', () => {
     find('nav a[href="/fragen"]').focus()
     vi.mocked(window.scrollTo).mockClear()
     await router.replace({ path: '/kb', force: true })
-    await waitForScrolling()
+    await waitForDrawing()
     expect(window.scrollTo).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(find('nav a[href="/fragen"]'))
   })
@@ -571,7 +597,7 @@ describe('a page to which people come back', () => {
     await openApp('/', { position: 4 })
     await arrive(() => window.history.back())
     find('h1').dataset.top = '100'
-    await waitForScrolling()
+    await waitForDrawing()
     expect(document.activeElement?.textContent).toBe('Wissen')
     expect(window.scrollTo).not.toHaveBeenCalled()
   })
@@ -633,7 +659,7 @@ describe('the groups of a navigation', () => {
     await openApp('/fragen', { position: 4 }, FRAME_WITH_GROUPS)
     await clickTitle(findGroup('Verein'))
     await arrive(() => window.history.back())
-    await waitForScrolling()
+    await waitForDrawing()
     expect(listOpenGroups()).toEqual(['Wissen'])
   })
 })
@@ -660,7 +686,8 @@ describe('a double click on a link', () => {
     vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector) {
       return selector === ':hover' ? isUnderPointer : matches.call(this, selector)
     })
-    await followLink(find('nav a[href="/kb"]'))
+    find('nav a[href="/kb"]').click()
+    await flushPromises()
     const click = { bubbles: true, cancelable: true, detail: 2 }
     find('nav a[href="/fragen"]').dispatchEvent(new MouseEvent('click', click))
     await flushPromises()

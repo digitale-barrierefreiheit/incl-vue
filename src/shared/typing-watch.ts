@@ -1,5 +1,5 @@
 /**
- * Watches a text area while someone writes in it.
+ * Watches a field while someone writes in it.
  *
  * @module
  */
@@ -23,32 +23,35 @@ export interface TypingEvents {
   onLook: () => void
   /** Whoever writes has made a pause of at least three seconds. */
   onPause: () => void
-  /** The text area has lost the focus without an event. */
+  /** The field has lost the focus without an event. */
   onLeave: () => void
 }
 
 /**
- * Looks at a text area once a second as long as it has the focus: programs for speech input change
- * the text without telling the page.
+ * Looks at a field once a second as long as it has the focus: programs for speech input change the text
+ * without telling the page.
  *
- * @param area - Text area with the focus.
+ * @param field - Field with the focus.
  * @param events - What happens while someone writes.
  * @returns Stops watching.
  */
-export function watchTyping(area: HTMLTextAreaElement, events: TypingEvents): () => void {
-  let seenText = area.value
+export function watchTyping(
+  field: HTMLInputElement | HTMLTextAreaElement,
+  events: TypingEvents,
+): () => void {
+  let seenText = field.value
   let unchangedLooks = 0
 
   /**
    * Looks at the text and reports what happened since the last look.
    */
   function look(): void {
-    if (document.activeElement !== area) {
+    if (document.activeElement !== field) {
       events.onLeave()
       return
     }
-    unchangedLooks = area.value === seenText ? unchangedLooks + 1 : 0
-    seenText = area.value
+    unchangedLooks = field.value === seenText ? unchangedLooks + 1 : 0
+    seenText = field.value
     events.onLook()
     if (unchangedLooks >= LOOKS_PER_PAUSE) events.onPause()
   }

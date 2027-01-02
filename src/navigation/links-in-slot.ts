@@ -5,10 +5,16 @@
  * @module
  */
 import type { Component, VNode } from 'vue'
+import DbfAppArea from '../app-frame/DbfAppArea.vue'
 import type { Destination } from '../shared/destination.ts'
 import { readTextProp } from '../shared/node-props.ts'
 import { listInnerNodes } from '../shared/slot-nodes.ts'
 import DbfNavigationLink from './DbfNavigationLink.vue'
+
+/**
+ * Components that are links of a navigation. All of them say with the same props where they lead.
+ */
+const LINKS: Component[] = [DbfNavigationLink, DbfAppArea]
 
 /**
  * Reads where a link leads.
@@ -32,7 +38,7 @@ function readDestination(link: VNode): Destination {
  */
 export function listLinks(nodes: VNode[], frames: Component[] = []): Destination[] {
   return nodes.flatMap((node) => {
-    if (node.type === DbfNavigationLink) {
+    if (LINKS.includes(node.type as Component)) {
       return [readDestination(node), ...listLinks(listInnerNodes(node, 'children'))]
     }
     const isReadable = typeof node.type === 'string' || frames.includes(node.type as Component)

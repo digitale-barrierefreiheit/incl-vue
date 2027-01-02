@@ -3,7 +3,13 @@
  *
  * @module
  */
-import { findSymbol, nameOf } from './symbols.ts'
+import { nameOf } from './symbols.ts'
+
+/**
+ * Places where a sign below its symbol would cover what people need next: the next area of an app, or the sentences
+ * below a password.
+ */
+const PLACES_FOR_SIGNS_BESIDE = '.app-areas, .field-password'
 
 /**
  * Sign with the name of a symbol.
@@ -62,23 +68,13 @@ export function createNameSign(): NameSign {
   let named: HTMLElement | null = null
 
   /**
-   * Writes the name of the symbol on the sign. The same name is not written again, because that would be one more
-   * change of the page.
-   *
-   * @param symbol - Control with only a symbol.
-   */
-  function writeName(symbol: HTMLElement): void {
-    const name = nameOf(symbol)
-    if (element.textContent !== name) element.textContent = name
-  }
-
-  /**
-   * Lets the sign say what holds now, and leave with its symbol.
+   * Lets the sign say what holds now, and leave with its symbol. The same name is not written again, because that would
+   * be one more change of the page.
    */
   function followSymbol(): void {
-    const symbol = findSymbol(named)
-    if (symbol && symbol.getClientRects().length > 0) writeName(symbol)
-    else hide()
+    const name = nameOf(named)
+    if (!name) hide()
+    else if (element.textContent !== name) element.textContent = name
   }
 
   /**
@@ -99,7 +95,8 @@ export function createNameSign(): NameSign {
   function show(symbol: HTMLElement): void {
     hide()
     named = symbol
-    writeName(symbol)
+    element.textContent = nameOf(symbol)
+    element.classList.toggle('tooltip-beside', symbol.closest(PLACES_FOR_SIGNS_BESIDE) !== null)
     const layer = symbol.closest('dialog, [popover]') ?? document.body
     layer.append(element)
     element.showPopover({ source: symbol })

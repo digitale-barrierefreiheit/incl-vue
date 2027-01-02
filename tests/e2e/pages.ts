@@ -19,13 +19,17 @@ export const PATHS = [
   '/drafts',
   '/drafts?idle',
   '/editor',
+  '/evening',
   '/events',
   '/form',
   '/form?sent',
   '/guide',
   '/guide/zahlen',
   '/instructions',
+  '/news',
   '/notifications',
+  '/password',
+  '/password?sent',
   '/post',
   '/post?older',
   '/post?sent',
@@ -34,6 +38,7 @@ export const PATHS = [
   '/selection',
   '/selection?sent',
   '/settings',
+  '/sign-in',
   '/files',
   '/files?paper=impact',
 ]
@@ -137,7 +142,7 @@ export async function openBeforeScripts(page: Page, path: string): Promise<() =>
   const areDelivered = new Promise<void>((resolve) => {
     deliverScripts = resolve
   })
-  await page.route('**/*.js', async (route) => {
+  await page.route('**/_nuxt/*.js', async (route) => {
     await areDelivered
     await route.continue()
   })

@@ -4,7 +4,7 @@
  *
  * @module
  */
-import { onMounted, watch, type ShallowRef, type WatchSource } from 'vue'
+import { onMounted, watch, type Ref, type WatchSource } from 'vue'
 import { SMALLEST_MOVE } from '../shared/held-place.ts'
 import { isShown } from '../shared/visibility.ts'
 import { releaseHeight } from './column-height.ts'
@@ -132,17 +132,31 @@ function showCurrentEntry(column: HTMLElement): void {
 }
 
 /**
- * Shows the current entry of the navigation that is being set up as soon as it stands beside the text, and
- * whenever another page opens or another entry is marked. When the fonts of the page arrive after that,
- * entries may get lower. So the column then starts anew, unless people already use it.
+ * Shows the whole entry that people reach with the keyboard, of which Firefox leaves a part out of sight at
+ * the edge of a column. An entry that people click stays where it is, or else they would miss it.
  *
- * @param navigation - The navigation.
- * @param isBesideText - Whether it stands beside the text.
+ * @param event - The focus has come to an entry of a navigation.
+ */
+function showFocusedEntry({ target, currentTarget }: FocusEvent): void {
+  const entry = target as HTMLElement
+  const { scrollHeight, clientHeight } = currentTarget as HTMLElement
+  const scrollsByItself = scrollHeight > clientHeight
+  if (scrollsByItself && entry.matches(':focus-visible')) entry.scrollIntoView({ block: 'nearest' })
+}
+
+/**
+ * Keeps the current entry of the navigation that is being set up in view, and the one with the focus. The
+ * current one comes into view as soon as the navigation stands beside the text, and whenever another page opens
+ * or another entry is marked. When the fonts of the page arrive after that, entries may get lower. So the column
+ * then starts anew, unless people already use it.
+ *
+ * @param navigation - Element that is a column as soon as the navigation stands beside the text.
+ * @param isBesideText - Whether it is one now.
  * @param changes - What changes with another page or another entry.
  */
 export function useEntryInView(
-  navigation: Readonly<ShallowRef<HTMLElement | null>>,
-  isBesideText: Readonly<ShallowRef<boolean>>,
+  navigation: Readonly<Ref<HTMLElement | null>>,
+  isBesideText: Readonly<Ref<boolean>>,
   changes: WatchSource[],
 ): void {
   let place = 0
@@ -182,18 +196,8 @@ export function useEntryInView(
     },
     { flush: 'post' },
   )
-  onMounted(() => void document.fonts?.ready.then(startAnew))
-}
-
-/**
- * Shows the whole entry that people reach with the keyboard, of which Firefox leaves a part out of sight at
- * the edge of a column. An entry that people click stays where it is, or else they would miss it.
- *
- * @param event - The focus has come to an entry of a navigation.
- */
-export function showFocusedEntry({ target, currentTarget }: FocusEvent): void {
-  const entry = target as HTMLElement
-  const { scrollHeight, clientHeight } = currentTarget as HTMLElement
-  const scrollsByItself = scrollHeight > clientHeight
-  if (scrollsByItself && entry.matches(':focus-visible')) entry.scrollIntoView({ block: 'nearest' })
+  onMounted(() => {
+    navigation.value!.addEventListener('focusin', showFocusedEntry)
+    void document.fonts?.ready.then(startAnew)
+  })
 }

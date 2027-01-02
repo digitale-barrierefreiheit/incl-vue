@@ -4,7 +4,7 @@
  * @module
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ignoreSecondPress } from '../second-press.ts'
+import { createPressCheck, ignoreSecondPress } from '../second-press.ts'
 
 describe('ignoreSecondPress', () => {
   /**
@@ -132,5 +132,25 @@ describe('ignoreSecondPress', () => {
     show('textarea')
     ignoreSecondPress()
     expect(press('keydown', { repeat: true })).toBe(true)
+  })
+})
+
+describe('createPressCheck', () => {
+  it('counts a press again half a second after the last one that has counted', () => {
+    vi.useFakeTimers()
+    const counts = createPressCheck()
+    const answers = [0, 300, 199, 1, 500].map((pause) => {
+      vi.advanceTimersByTime(pause)
+      return counts(new MouseEvent('click'))
+    })
+    expect(answers).toEqual([true, false, false, true, true])
+  })
+
+  it('looks at no other button', () => {
+    const press = new MouseEvent('click')
+    expect([createPressCheck(), createPressCheck()].map((counts) => counts(press))).toEqual([
+      true,
+      true,
+    ])
   })
 })

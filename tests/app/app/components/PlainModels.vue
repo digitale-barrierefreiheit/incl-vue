@@ -28,6 +28,7 @@ const nouns = { one: 'Sprache', many: 'Sprachen' }
   <DbfCallout v-model:open="isOn" close-label="Hinweis schließen">Neu: Tabs</DbfCallout>
   <DbfCheckbox v-model="isOn">Newsletter</DbfCheckbox>
   <DbfCheckboxGroup v-model="values" legend="Sprachen" />
+  <DbfCodeField v-model="text" label="Code" :digits="12" />
   <DbfDataTable
     v-model:order="text"
     v-model:chosen="values"
@@ -41,6 +42,7 @@ const nouns = { one: 'Sprache', many: 'Sprachen' }
   <DbfDropdown v-model="text" label="Sprache" :options="[]" />
   <DbfNavigationGroup v-model:open="isOn" title="Wissen" />
   <DbfNotice v-model:open="isOn" type="info" title="Gespeichert" :heading-level="2" />
+  <DbfPasswordField v-model="text" label="Passwort" autocomplete="current-password" />
   <DbfPopover v-model:open="isOn" label="Was heißt das?">Ein Beispiel</DbfPopover>
   <DbfRadioGroup v-model="text" legend="Sprache" />
   <DbfRibbon v-model="text" v-model:status="text" label="Text bearbeiten" content-id="text" />

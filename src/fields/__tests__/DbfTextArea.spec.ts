@@ -131,6 +131,17 @@ describe('DbfTextArea', () => {
     expectWarning('needs a `hint` that says why')
   })
 
+  it('lets the app know what a program for speech input has written without an event', () => {
+    const text = ref('')
+    const area = mountExample('<DbfTextArea v-model="text" label="Nachricht" />', { text }).get(
+      'textarea',
+    ).element
+    area.focus()
+    area.value = 'Ich komme gern.'
+    area.blur()
+    expect(text.value).toBe('Ich komme gern.')
+  })
+
   it('warns if no hint names its limit', () => {
     mountExample('<DbfTextArea model-value="" label="Titel" :limit="10" />')
     expectWarning('A `limit` needs a `hint`')

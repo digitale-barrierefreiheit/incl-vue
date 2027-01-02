@@ -8,6 +8,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, ref } from 'vue'
 import { createRouter, createWebHistory, useRoute, type Router } from 'vue-router'
+import { waitForDrawing } from '../../__tests__/drawing.ts'
 import { canonicalize, mountExample, renderExample } from '../../__tests__/examples.ts'
 import { openRouter } from '../../__tests__/routers.ts'
 import { openServerPage } from '../../__tests__/server-pages.ts'
@@ -173,7 +174,7 @@ async function turnTo(words: string): Promise<void> {
   const link = links.find(({ textContent }) => textContent === words)!
   link.focus()
   link.click()
-  await flushPromises()
+  await waitForDrawing()
 }
 
 describe('a page to which people turn', () => {
@@ -202,7 +203,7 @@ describe('a page to which people turn', () => {
     stop()
     expect(document.activeElement).toBe(document.body)
     isLoading.value = false
-    await flushPromises()
+    await waitForDrawing()
     expect(document.activeElement).toBe(find('h1'))
   })
 
@@ -227,7 +228,7 @@ describe('a page to which people turn', () => {
     const router = await openList('/kb?seite=5')
     find('.pagination a').focus()
     await router.push('/kb?seite=1')
-    await flushPromises()
+    await waitForDrawing()
     expect(find('h1').textContent).toBe('Artikel, Seite 1 von 12')
     expect(document.activeElement).not.toBe(find('h1'))
     expect(window.scrollTo).not.toHaveBeenCalled()
@@ -239,7 +240,7 @@ describe('a page to which people turn', () => {
     await turnTo('Seite 6')
     allow()
     await router.push('/kb?seite=6')
-    await flushPromises()
+    await waitForDrawing()
     expect(find('h1').textContent).toBe('Artikel, Seite 6 von 12')
     expect(document.activeElement).not.toBe(find('h1'))
   })
@@ -261,7 +262,7 @@ describe('a page to which people turn', () => {
     stop()
     await router.push('/kb?seite=1')
     isLoading.value = false
-    await flushPromises()
+    await waitForDrawing()
     expect(find('h1').textContent).toBe('Artikel, Seite 1 von 12')
     expect(document.activeElement).toBe(document.body)
   })
@@ -272,7 +273,7 @@ describe('a page to which people turn', () => {
       new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }),
     )
     await router.push('/kb?seite=6')
-    await flushPromises()
+    await waitForDrawing()
     expect(document.activeElement).not.toBe(find('h1'))
   })
 })

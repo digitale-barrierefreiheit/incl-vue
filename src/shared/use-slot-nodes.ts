@@ -14,16 +14,17 @@ import {
 import { listInnerNodes } from './slot-nodes.ts'
 
 /**
- * Reads the nodes in the default slot of the component that is being set up. It reads them as the app has written the
- * slot: Vue warns of a slot from a render function that is read before the component is rendered.
+ * Reads the nodes in a slot of the component that is being set up. It reads them as the app has written the slot: Vue
+ * warns of a slot from a render function that is read before the component is rendered.
  *
+ * @param slotName - Name of the slot.
  * @returns The elements, components and texts of the slot.
  */
-export function useSlotNodes(): ComputedRef<VNode[]> {
+export function useSlotNodes(slotName = 'default'): ComputedRef<VNode[]> {
   const instance = getCurrentInstance()!
   const writtenComponent = shallowRef(instance.vnode)
   onBeforeUpdate(() => {
     writtenComponent.value = instance.vnode
   })
-  return computed(() => listInnerNodes(writtenComponent.value))
+  return computed(() => listInnerNodes(writtenComponent.value, slotName))
 }

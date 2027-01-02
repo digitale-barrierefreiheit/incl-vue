@@ -36,6 +36,8 @@ const ANSWERED_FORM = `
     </DbfCheckboxGroup>
     <DbfSelectionList :model-value="['en', 'da']" legend="Sprachen" :nouns :options="languages" :first="1" />
     <DbfSelectionList model-value="fi" legend="Vortrag" :nouns :options="languages" scrolls single />
+    <DbfPasswordField model-value="" label="Passwort" autocomplete="new-password" :rules :suggest="() => 'Tee'" />
+    <DbfCodeField model-value="482173901156" label="Code" :digits="12" />
     <DbfButton type="submit" loading loading-label="Es dauert noch.">Senden</DbfButton>
   </form>`
 
@@ -192,6 +194,70 @@ const WORKSHOP = `
   </div>`
 
 /**
+ * Page of a website with header and footer, lists that grow and facts.
+ */
+const WEBSITE = `
+  <div>
+    <DbfHeader v-for="menuTitle in [undefined, 'Menü']" :key="String(menuTitle)" :logo="logo" :menu-title="menuTitle">
+      <template #languages><DbfNavigationLink to="/leicht">Leichte Sprache</DbfNavigationLink></template>
+      <template #tools><DbfNavigationLink to="/suche">Suche</DbfNavigationLink></template>
+      <DbfNavigationLink to="/ratgeber">Ratgeber</DbfNavigationLink>
+      <li><DbfCallToAction to="/antrag">Werde Mitglied</DbfCallToAction></li>
+    </DbfHeader>
+    <main>
+      <DbfCollection type="date">
+        <DbfCollectionItem v-for="day in ['2027-04-09', '2027-04-24']" :key="day" to="/termin" :heading-level="2" :date="day">
+          <template #title>Treffen<DbfBadge>Neu</DbfBadge></template>
+          Komm vorbei.
+          <template #facts><li>Online</li></template>
+        </DbfCollectionItem>
+      </DbfCollection>
+      <DbfDescriptionList columns>
+        <DbfDescription name="Kosten"><strong>Keine</strong></DbfDescription>
+        <DbfDescription name="Name">Kim<template #change><DbfLink to="/name">Ändern</DbfLink></template></DbfDescription>
+      </DbfDescriptionList>
+      <DbfColorSchemeSwitch />
+      <DbfContrastSwitch />
+    </main>
+    <DbfFooter :logo="logo">
+      <template #contact><p>Musterstraße 1</p></template>
+      <template #rows>
+        <DbfNavigation label="Rechtliches" row secondary>
+          <DbfNavigationList><DbfNavigationLink to="/impressum">Impressum</DbfNavigationLink></DbfNavigationList>
+        </DbfNavigation>
+      </template>
+    </DbfFooter>
+  </div>`
+
+/**
+ * App in every variant of its frame.
+ */
+const APP = `
+  <div>
+    <DbfAppFrame
+      v-for="variant in ['plain', 'emphasis', 'one-column', 'small']"
+      :key="variant"
+      name="Prüfbuch"
+      to="/"
+      :logo="logo"
+      :variant="variant"
+      :tenant="{ name: 'Bücherei', changeTo: '/wechseln' }"
+      :account="{ name: 'Kim', to: '/konto', signOutAction: '/abmelden' }">
+      <template #areas>
+        <DbfAppArea v-for="{ title, page } in chapters" :key="page" :to="'/ratgeber/' + page" icon="report">
+          {{ title }}<DbfBadgeCount :count="2" hidden-text="neue" />
+        </DbfAppArea>
+      </template>
+      <template #breadcrumbs>
+        <DbfBreadcrumbs :steps="[{ text: 'Ratgeber', to: '/ratgeber' }]" current-page="Farben" />
+      </template>
+      <h1>Farben</h1>
+      <p>Der Inhalt</p>
+      <template #footer><DbfNavigationLink to="/hilfe">Hilfe</DbfNavigationLink></template>
+    </DbfAppFrame>
+  </div>`
+
+/**
  * Opens a page of an app with the HTML from the server, before its scripts have arrived.
  *
  * @param template - Template of the page.
@@ -210,6 +276,8 @@ async function openPage(template: string): Promise<ServerPage> {
       { value: 'fi', label: 'Finnisch' },
     ],
     file: { format: 'PDF', bytes: 145_000 },
+    logo: { light: '/hell.svg', dark: '/dunkel.svg' },
+    rules: [{ text: 'mindestens 15 Zeichen', least: 15, count: (text: string) => text.length }],
     chapters: [
       { title: 'Sehen', page: 'farben' },
       { title: 'Hören', page: 'untertitel' },
@@ -223,6 +291,8 @@ describe('a page from the server', () => {
     ['a form', ANSWERED_FORM],
     ['the way through an app', GUIDE],
     ['what people work with', WORKSHOP],
+    ['a website', WEBSITE],
+    ['an app in all its variants', APP],
     ['everything else', PAGE],
   ])('is the same in the browser: %s', async (_content, template) => {
     const { container, start } = await openPage(template)
@@ -234,6 +304,9 @@ describe('a page from the server', () => {
   it('shows the answers before its scripts have loaded', async () => {
     const { container } = await openPage(ANSWERED_FORM)
     expect(container.querySelector('input')?.value).toBe('Anna')
+    expect(container.querySelector<HTMLInputElement>('.field-code input')?.value).toBe(
+      '4821 7390 1156',
+    )
     expect([...container.querySelectorAll('textarea')].map(({ value }) => value)).toEqual([
       'Hallo',
       '<p>Hallo</p>',
@@ -262,6 +335,16 @@ describe('a page from the server', () => {
     expect(
       [...container.querySelectorAll('details[open] > summary')].map((title) => title.textContent),
     ).toEqual(['Sehen', 'Wer darf mitmachen?'])
+  })
+
+  it('shows the area in which people are in every variant of an app', async () => {
+    const { container } = await openPage(APP)
+    const marks = [
+      ...container.querySelectorAll('.app-areas [aria-current], .header-areas [aria-current]'),
+    ]
+    expect(marks.map(({ textContent }) => textContent.trim())).toEqual(
+      Array.from({ length: 4 }, () => 'Sehen, 2\u00a0neue'),
+    )
   })
 
   it('shows what people have chosen and what is new before its scripts have loaded', async () => {

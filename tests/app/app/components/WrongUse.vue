@@ -2,11 +2,17 @@
 /**
  * Uses components in ways that the type check of every app has to notice. No page shows it.
  */
+import { LOGO } from '../brand.ts'
 
 /**
  * Text that is no answer to a question with yes or no.
  */
 const text = ref('')
+
+/**
+ * Logo with a single version, which could not be read on a dark surface.
+ */
+const singleLogo = { light: '/logo.svg' }
 
 /**
  * Words for the options of a list.
@@ -95,4 +101,22 @@ const nouns = { one: 'Sprache', many: 'Sprachen' }
   <DbfDataTable caption="Sprachen" :nouns :columns="[{ key: 'name' }]" :records="[]" />
   <!-- @vue-expect-error Every record needs an id, by which the table knows the chosen ones. -->
   <DbfDataTable caption="Sprachen" :nouns :columns="[]" :records="[{ name: 'Englisch' }]" />
+  <!-- @vue-expect-error An entry of a collection has a title, and only the page knows its level. -->
+  <DbfCollectionItem to="/news"><template #title>Neuigkeiten</template></DbfCollectionItem>
+  <!-- @vue-expect-error There is no such kind of list. -->
+  <DbfCollection type="images" />
+  <!-- @vue-expect-error A code says how many digits it has, so that the field is as wide. -->
+  <DbfCodeField v-model="text" label="Code" />
+  <!-- @vue-expect-error Password managers need to know whether a password is new. -->
+  <DbfPasswordField v-model="text" label="Passwort" />
+  <!-- @vue-expect-error A logo needs a version for dark surfaces. -->
+  <DbfHeader :logo="singleLogo">Termine</DbfHeader>
+  <!-- @vue-expect-error A footer needs the logo, too. -->
+  <DbfFooter><template #contact>Musterstraße 1</template></DbfFooter>
+  <!-- @vue-expect-error An app has a name. -->
+  <DbfAppFrame to="/" :logo="LOGO">Übersicht</DbfAppFrame>
+  <!-- @vue-expect-error There is no such variant of the frame. -->
+  <DbfAppFrame name="Prüfbuch" to="/" :logo="LOGO" variant="dark">Übersicht</DbfAppFrame>
+  <!-- @vue-expect-error An area in the column needs a symbol, without which nobody finds it in a narrow one. -->
+  <DbfAppArea to="/defects">Mängel</DbfAppArea>
 </template>

@@ -34,15 +34,3 @@ export const PAPERS = `
 export function listOpenBranches(page: Element): (string | null)[] {
   return [...page.querySelectorAll('details[open] > summary')].map((title) => title.textContent)
 }
-
-/**
- * Lists the marked entries and titles of a page.
- *
- * @param page - Element around the tree.
- * @returns The words of each with its `aria-current`.
- */
-export function listMarks(page: Element): string[] {
-  return [...page.querySelectorAll('[aria-current]')].map(
-    (element) => `${element.textContent}: ${element.getAttribute('aria-current')}`,
-  )
-}

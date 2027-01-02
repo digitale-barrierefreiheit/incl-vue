@@ -9,7 +9,9 @@ import { ignoreDoubleClicks } from '../shared/double-clicks.ts'
 import { keepFitted } from './popover-room.ts'
 
 /**
- * Closes a popover as soon as the focus leaves it and its button. It could cover what has the focus then.
+ * Closes a popover as soon as the focus leaves it and its button. It could cover what has the focus then. What is around
+ * both, such as `<main tabindex="-1">`, does not count: it gets the focus when people click on words in the popover, and
+ * in Safari also when they click on a button.
  *
  * @param popover - Popover that is about to open. Its button stands directly before it.
  * @param closed - Signal that comes when the popover closes.
@@ -19,8 +21,9 @@ function closeWithoutFocus(popover: HTMLElement, closed: AbortSignal): void {
   document.addEventListener(
     'focusin',
     ({ target }) => {
-      if (!button.contains(target as Node) && !popover.contains(target as Node))
-        popover.hidePopover()
+      const focused = target as Element
+      const isInside = button.contains(focused) || popover.contains(focused)
+      if (!isInside && !focused.contains(popover)) popover.hidePopover()
     },
     { signal: closed },
   )

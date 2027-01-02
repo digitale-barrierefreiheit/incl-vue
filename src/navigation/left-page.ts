@@ -6,7 +6,7 @@
  */
 import { focusText } from '../shared/text-focus.ts'
 import { isInWindow } from '../shared/visibility.ts'
-import { isBesideText, makeRoom } from './column.ts'
+import { findColumn, isBesideText, makeRoom } from './column.ts'
 import { FOLDING_MENU } from './menu-room.ts'
 
 /**
@@ -117,7 +117,7 @@ export function describePage(link: HTMLElement | null): LeftPage {
     navigations: listNavigations().map((navigation) => ({
       isMenuOpen: findMenu(navigation)?.open ?? false,
       openGroups: listGroups(navigation).map(({ open }) => open),
-      scrollTop: navigation.scrollTop,
+      scrollTop: findColumn(navigation).scrollTop,
     })),
     place: { left: window.scrollX, top: window.scrollY },
   }
@@ -135,8 +135,9 @@ function restoreNavigation(navigation: HTMLElement, state: NavigationState): voi
   listGroups(navigation).forEach((group, position) => {
     group.open = state.openGroups[position] ?? group.open
   })
-  if (isBesideText(navigation)) makeRoom(navigation, state.scrollTop)
-  navigation.scrollTop = state.scrollTop
+  const column = findColumn(navigation)
+  if (isBesideText(column)) makeRoom(column, state.scrollTop)
+  column.scrollTop = state.scrollTop
 }
 
 /**

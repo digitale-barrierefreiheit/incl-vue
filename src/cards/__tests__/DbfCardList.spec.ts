@@ -9,6 +9,11 @@ import { canonicalize, mountExample, renderExample } from '../../__tests__/examp
 import { expectWarning } from '../../__tests__/warnings.ts'
 
 /**
+ * Attribute of a card with a picture.
+ */
+const PICTURE = `:image="{ src: '/bild.svg', width: 1600, height: 900 }"`
+
+/**
  * Writes a card for a list.
  *
  * @param attributes - Attributes of the card.
@@ -94,6 +99,11 @@ describe('DbfCardList', () => {
     expectWarning('Either every card of a list has a `to` or none.')
   })
 
+  it('warns if only some cards have a picture', () => {
+    mountExample(`<DbfCardList>${writeCard(PICTURE)}${writeCard()}</DbfCardList>`)
+    expectWarning('Either every card of a list has an `image` or none.')
+  })
+
   it('warns about joined cards without emphasis', () => {
     mountExample(`<DbfCardList joined>${writeCard()}${writeCard()}</DbfCardList>`)
     expectWarning('Only cards with `emphasis` can be `joined`.')
@@ -111,5 +121,48 @@ describe('DbfCard', () => {
   it('leads nowhere with emphasis', () => {
     const example = mountExample(writeCard('emphasis to="/kb"'))
     expect(example.find('a').exists()).toBe(false)
+  })
+
+  it('shows a picture without words above its title, and facts below its text', () => {
+    expect(
+      renderExample(`
+        <DbfCard
+          to="/beitraege/overlay-tools"
+          :heading-level="3"
+          :image="{ src: '/bilder/website-pruefen.svg', width: 1600, height: 900 }">
+          <template #title>Overlay-Tools sind keine Lösung</template>
+          <p>Sie schaffen keine echte Barrierefreiheit.</p>
+          <template #facts>
+            <li><time datetime="2026-12-12">12. Dezember 2026</time></li>
+            <li>Technik</li>
+          </template>
+        </DbfCard>`),
+    ).toBe(
+      canonicalize(`
+        <li class="card card-raised">
+          <img
+            class="card-picture"
+            src="/bilder/website-pruefen.svg"
+            alt=""
+            width="1600"
+            height="900">
+          <h3 class="card-title">
+            <a href="/beitraege/overlay-tools" data-followed-by="space">Overlay-Tools sind keine Lösung</a>
+          </h3>
+          <p>Sie schaffen keine echte Barrierefreiheit.</p>
+          <ul class="facts" role="list">
+            <li><time datetime="2026-12-12">12. Dezember 2026</time></li>
+            <li>Technik</li>
+          </ul>
+        </li>`),
+    )
+  })
+
+  it('has no picture with emphasis', () => {
+    expect(
+      mountExample(writeCard(`emphasis ${PICTURE}`))
+        .find('img')
+        .exists(),
+    ).toBe(false)
   })
 })

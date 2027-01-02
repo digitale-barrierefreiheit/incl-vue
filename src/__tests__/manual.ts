@@ -1,5 +1,6 @@
 /**
- * Reads the manual of the design system, which specifies the interface of every component.
+ * Reads the manual of the design system, which specifies the interface of every component, and the HTML of the large ones
+ * in samples with a name.
  *
  * @module
  */
@@ -9,6 +10,11 @@ import { globSync, readFileSync } from 'node:fs'
  * Pages of the components.
  */
 const PAGES = '../design-system/docs/komponenten/*.md'
+
+/**
+ * Pages with samples that have a name.
+ */
+const PAGES_WITH_SAMPLES = '../design-system/docs/{komponenten,layouts,digital}/*.md'
 
 /**
  * Section of a page about Vue and Nuxt, up to the next section.
@@ -52,4 +58,23 @@ export function readSpecifications(): Map<string, string> {
       return [name, declarations.join('\n')]
     }),
   )
+}
+
+/**
+ * Reads a sample of the manual that other pages and tests refer to by its name.
+ *
+ * @param name - Name of the sample, such as `header`.
+ * @returns Its HTML.
+ * @throws Error if the manual has no sample of this name, or more than one.
+ */
+export function readSample(name: string): string {
+  const sample = new RegExp(`^<!-- sample: ${name} -->\\s+\`\`\`html\\n(.*?)^\`\`\``, 'gms')
+  const pages = globSync(PAGES_WITH_SAMPLES).map((page) => readFileSync(page, 'utf8'))
+  const [html, ...others] = pages.flatMap((page) =>
+    Array.from(page.matchAll(sample), ([, lines]) => lines!),
+  )
+  if (html === undefined || others.length > 0) {
+    throw new Error(`The manual needs exactly one sample „${name}“.`)
+  }
+  return html
 }

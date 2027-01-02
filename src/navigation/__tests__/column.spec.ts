@@ -6,6 +6,7 @@
  */
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { mountExample } from '../../__tests__/examples.ts'
 import { makeRoom } from '../column.ts'
 import {
   EDGE,
@@ -137,6 +138,28 @@ describe('a column beside the text', () => {
   it('is no stop of the Tab key, which it would be in Firefox', async () => {
     await mountEntries(20)
     expect(findNavigation().getAttribute('tabindex')).toBe('-1')
+  })
+
+  it('needs nothing in a low window, where the CSS of an app lets it scroll away with the page', async () => {
+    view.edge = -40_000
+    await mountEntries(20)
+    expect(findNavigation().getAttributeNames()).toEqual(['class', 'aria-label'])
+  })
+
+  it('may be the whole header of an app, with everything in one column', async () => {
+    const page = mountExample(
+      `<div class="app-frame-in-one-column">
+        <header class="app-header">
+          <DbfNavigation label="Bereiche">${writeEntries(20)}</DbfNavigation>
+        </header>
+      </div>`,
+    )
+    await flushPromises()
+    await resizeWindow(true)
+    const header = page.get<HTMLElement>('header').element
+    expect(header.getAttribute('tabindex')).toBe('-1')
+    expect(header.style.getPropertyValue('--dbf-list-room')).not.toBe('')
+    expect(findNavigation().getAttributeNames()).toEqual(['class', 'aria-label'])
   })
 })
 

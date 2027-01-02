@@ -3,7 +3,7 @@
  *
  * @module
  */
-import { countNouns, type DbfNouns } from '../shared/nouns.ts'
+import { countNouns, countWhole, type DbfNouns } from '../shared/nouns.ts'
 
 /**
  * What a table shows of all records that there are.
@@ -35,7 +35,7 @@ export function describeRecords(
   { found, total = found, page = 1, pages = 1 }: ShownRecords,
   nouns: DbfNouns,
 ): string {
-  const filtered = found < total ? `${found} von ${countNouns(total, nouns)}` : undefined
+  const filtered = found < total ? `${found} ${countWhole(total, nouns)}` : undefined
   const place = pages > 1 ? `, Seite ${page} von ${pages}` : ''
   return (filtered ?? countNouns(found, nouns)) + place
 }

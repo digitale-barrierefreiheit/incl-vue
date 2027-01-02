@@ -14,6 +14,21 @@ test('the error summary takes the focus after the form was sent', async ({ page 
   await expect(page).toHaveTitle('Fehler: Anmeldung')
 })
 
+test.describe('in a window lower than the error summary', () => {
+  test.use({ viewport: { width: 800, height: 200 } })
+
+  test('the scripts show its beginning, where the browser shows its middle', async ({ page }) => {
+    const letScriptsArrive = await openBeforeScripts(page, '/form?sent')
+    const summary = page.locator('.error-summary')
+    const title = summary.getByRole('heading')
+    await expect(summary).toBeFocused()
+    await expect(title).not.toBeInViewport()
+    await letScriptsArrive()
+    await expect(title).toBeInViewport({ ratio: 1 })
+    await expect(summary).toBeFocused()
+  })
+})
+
 test('a link of the error summary shows the field from its label on', async ({ page }) => {
   await openPage(page, '/form?sent')
   await page.getByRole('link', { name: 'Wähle dein Bundesland aus.' }).click()

@@ -6,13 +6,14 @@
  */
 import { getCurrentInstance, nextTick, onMounted } from 'vue'
 import { useRoutedApp, type AppRoute, type AppRouter } from '../shared/app-router.ts'
+import { afterDrawing } from '../shared/drawing.ts'
 import { readSectionId } from '../shared/page-address.ts'
 import { findSectionTitle } from '../shared/section-title.ts'
 import { focusText } from '../shared/text-focus.ts'
 import { focusPlace, restorePage, type LeftPage } from './left-page.ts'
 import { announceNewPage } from './new-page.ts'
 import { rememberPages, type Arrival } from './page-memory.ts'
-import { watchPageTitle } from './page-title.ts'
+import { describeTitle, watchPageTitle } from './page-title.ts'
 
 /**
  * Routers whose pages are followed already, because an app has several navigations.
@@ -45,7 +46,9 @@ export function isFocusFree(focusedBefore: Element | null): boolean {
 }
 
 /**
- * Shows a new page as if the browser had loaded it: with closed menus, and with the focus on its title.
+ * Shows a new page as if the browser had loaded it: with closed menus, and with the focus on its title. The focus follows
+ * only after the router has scrolled: otherwise the title could leave a low window again, and some screen readers say
+ * nothing about content that is newer than the focus.
  *
  * @param title - Title of the page, if it has one.
  * @param hash - Section of the page to which the address leads, if it leads to one.
@@ -57,17 +60,11 @@ export function beginPage(
   focusedBefore: Element | null,
 ): void {
   announceNewPage()
-  const beginning = findSectionTitle(readSectionId(hash)) ?? title
-  if (beginning && isFocusFree(focusedBefore)) focusText(beginning)
-}
-
-/**
- * Calls a function as soon as the router has scrolled. Nuxt does so one frame after the page stands there.
- *
- * @param callback - What waits for it.
- */
-function afterScrolling(callback: () => void): void {
-  requestAnimationFrame(() => requestAnimationFrame(callback))
+  if (title) describeTitle(title)
+  afterDrawing(() => {
+    const beginning = findSectionTitle(readSectionId(hash)) ?? title
+    if (beginning && isFocusFree(focusedBefore)) focusText(beginning)
+  })
 }
 
 /**
@@ -86,7 +83,7 @@ function returnToPage(
 ): void {
   if (page) restorePage(page)
   else announceNewPage()
-  afterScrolling(() => {
+  afterDrawing(() => {
     if (!isStillThere()) return
     if (page) restorePage(page)
     if (isFocusFree(focusedBefore)) focusPlace(page?.link)

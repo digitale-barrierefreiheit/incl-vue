@@ -4,7 +4,7 @@
  *
  * @module
  */
-import { onBeforeUnmount, onMounted, shallowRef, type ShallowRef } from 'vue'
+import { onBeforeUnmount, onMounted, shallowRef, type Ref, type ShallowRef } from 'vue'
 
 /**
  * Property by which the CSS of the design system knows how much room a column has below its last entry.
@@ -12,13 +12,25 @@ import { onBeforeUnmount, onMounted, shallowRef, type ShallowRef } from 'vue'
 const ROOM_PROPERTY = '--dbf-list-room'
 
 /**
- * Tells whether a navigation stands beside the text as a column that sticks to the window.
+ * Finds the element that sticks to the window with a navigation and scrolls by itself.
  *
  * @param navigation - Navigation of the page.
- * @returns Whether it does, as the CSS of the app has decided.
+ * @returns The navigation itself, or the whole header of an app that has everything in one column.
  */
-export function isBesideText(navigation: HTMLElement): boolean {
-  return getComputedStyle(navigation).position === 'sticky'
+export function findColumn(navigation: HTMLElement): HTMLElement {
+  return navigation.closest<HTMLElement>('.app-frame-in-one-column > .app-header') ?? navigation
+}
+
+/**
+ * Tells whether a column stands beside the text and sticks to the window. In a low window the column of an app scrolls
+ * away with the page: its CSS lets it stick far above the window.
+ *
+ * @param column - Element that the CSS of an app may make a column.
+ * @returns Whether it is one now.
+ */
+export function isBesideText(column: HTMLElement): boolean {
+  const { position, top } = getComputedStyle(column)
+  return position === 'sticky' && !(parseFloat(top) < 0)
 }
 
 /**
@@ -75,14 +87,25 @@ export function bringIntoColumn(column: HTMLElement, element: Element, rest = 0)
 }
 
 /**
+ * Lets the Tab key pass a column, at which Firefox would stop because it scrolls.
+ *
+ * @param element - Element that may be a column.
+ * @param isColumn - Whether it is one now.
+ */
+function letTabKeyPass(element: HTMLElement, isColumn: boolean): void {
+  if (isColumn) element.tabIndex = -1
+  else element.removeAttribute('tabindex')
+}
+
+/**
  * Follows whether the navigation that is being set up stands beside the text, and makes room below its last
  * entry there, also after the window has got another size or a group has opened or closed.
  *
- * @param navigation - The navigation.
- * @returns Whether the navigation stands beside the text now; not before it stands on the page.
+ * @param column - Element that is a column as soon as the navigation stands beside the text.
+ * @returns Whether it is one now; not before it stands on the page.
  */
 export function useColumn(
-  navigation: Readonly<ShallowRef<HTMLElement | null>>,
+  column: Readonly<Ref<HTMLElement | null>>,
 ): Readonly<ShallowRef<boolean>> {
   const isColumn = shallowRef(false)
 
@@ -90,14 +113,15 @@ export function useColumn(
    * Looks where the navigation stands now. A group may tell that it has opened after the navigation has gone.
    */
   function look(): void {
-    if (!navigation.value) return
-    isColumn.value = isBesideText(navigation.value)
-    if (isColumn.value) makeRoom(navigation.value)
+    if (!column.value) return
+    isColumn.value = isBesideText(column.value)
+    letTabKeyPass(column.value, isColumn.value)
+    if (isColumn.value) makeRoom(column.value)
   }
 
   onMounted(() => {
     look()
-    navigation.value!.addEventListener('toggle', look, { capture: true })
+    column.value!.addEventListener('toggle', look, { capture: true })
     window.addEventListener('resize', look)
   })
   onBeforeUnmount(() => window.removeEventListener('resize', look))

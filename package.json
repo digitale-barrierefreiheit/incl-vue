@@ -10,7 +10,9 @@
   },
   "license": "MIT",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/public/head.js"
+  ],
   "files": [
     "dist"
   ],
@@ -22,20 +24,21 @@
     "./nuxt": {
       "types": "./dist/nuxt/module.d.ts",
       "default": "./dist/nuxt/module.js"
-    }
+    },
+    "./head.js": "./dist/public/head.js"
   },
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26"
   },
   "scripts": {
-    "build": "vite build && vue-tsc -p tsconfig.build.json",
+    "build": "vite build && vite build --config vite.head.config.ts && vue-tsc -p tsconfig.build.json",
     "prepack": "npm run build",
     "typecheck": "vue-tsc",
     "lint": "eslint --max-warnings 0 . && prettier --check .",
     "format": "eslint --fix . && prettier --write .",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
-    "test:e2e": "npm run build && nuxt build tests/app && nuxt typecheck tests/app && playwright test"
+    "test:e2e": "npm run build && nuxt build tests/app && nuxt typecheck tests/app && nuxt generate demo && nuxt typecheck demo && playwright test"
   },
   "dependencies": {
     "@tiptap/core": "^3.35.3",

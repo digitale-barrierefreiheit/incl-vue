@@ -20,6 +20,22 @@ export interface ServerPage {
 }
 
 /**
+ * Renders a page as a server does, which has no window.
+ *
+ * @param app - App that shows the page.
+ * @returns The HTML.
+ */
+async function renderOnServer(app: App): Promise<string> {
+  const { window: browserWindow } = globalThis
+  Object.assign(globalThis, { window: undefined })
+  try {
+    return await renderToString(app)
+  } finally {
+    Object.assign(globalThis, { window: browserWindow })
+  }
+}
+
+/**
  * Opens a page with the HTML of the server, before its scripts have arrived. The page leaves the
  * browser after its test.
  *
@@ -42,7 +58,7 @@ export async function openServerPage(
   const createPage = (): App =>
     [dbfComponents, ...plugins].reduce((app, plugin) => app.use(plugin), createSSRApp(page))
   const container = document.createElement('div')
-  container.innerHTML = await renderToString(createPage())
+  container.innerHTML = await renderOnServer(createPage())
   document.body.append(container)
   const app = createPage()
   onTestFinished(() => {

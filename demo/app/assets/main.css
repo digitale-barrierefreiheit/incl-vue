@@ -1,0 +1,41 @@
+@import 'tailwindcss' source(none);
+@import '@digitale-barrierefreiheit/css';
+
+/**
+ * The strip above every page of the demo. In a wide window it takes a single line.
+ */
+@layer components {
+  .demo-strip {
+    @apply page-margin flex flex-wrap items-center gap-x-6 border-b border-border py-2 text-small text-text-muted print:hidden;
+    padding-inline: var(--dbf-page-margin);
+
+    @variant lg {
+      @apply ps-4;
+    }
+
+    & > p {
+      @apply m-0;
+    }
+
+    & > noscript {
+      flex-basis: 100%;
+    }
+
+    & > .navigation {
+      flex: 1 1 14rem;
+    }
+
+    & .navigation-list {
+      @apply navigation-entries-in-row;
+    }
+
+    & > .demo-variants {
+      @apply flex items-center gap-x-4 max-lg:hidden;
+      flex: 0 1 56rem;
+
+      & > p {
+        @apply m-0 flex-none;
+      }
+    }
+  }
+}

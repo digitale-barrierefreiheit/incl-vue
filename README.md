@@ -13,6 +13,8 @@ Forms, navigations and notices that everyone can use need many details that are 
 />
 ```
 
+In the [demo](https://design.digitale-barrierefreiheit.org/demo/) you see all components at work, in an app that you can try out.
+
 > [!NOTE]
 > Neither this library nor the CSS of the design system is published on npm yet. [Until then](#until-the-first-release), you install both from their repositories.
 
@@ -46,7 +48,7 @@ export default defineNuxtConfig({
 })
 ```
 
-All components are now known in your templates. Your app bundles only those that it uses, and `<NuxtLink>` renders their links.
+All components are now known in your templates. Your app bundles only those that it uses, and `<NuxtLink>` renders their links. The module also adds [the script for the head](#the-script-for-the-head) to every page.
 
 ### Vue
 
@@ -75,6 +77,20 @@ The plugin registers all components. If your app needs only a few, leave the plu
 
 ```ts
 import { DbfButton, DbfTextField } from '@digitale-barrierefreiheit/vue'
+```
+
+### The script for the head
+
+People can choose dark mode or more contrast, and let the column of an app show only symbols. The browser remembers that, and a small script shows it before the page is painted. Otherwise a dark page would flash white every time it loads. Nuxt apps get the script from the module. If a Vue app has a `DbfHeader`, a `DbfAppFrame` or one of the two switches, copy the script into its folder for public files, again with every update:
+
+```bash
+cp node_modules/@digitale-barrierefreiheit/vue/dist/public/head.js public/dbf-head.js
+```
+
+Load it in the `<head>` of `index.html`, without `defer` and without `type="module"`:
+
+```html
+<script src="/dbf-head.js"></script>
 ```
 
 ### Until the first release
@@ -137,48 +153,56 @@ If someone sends the form without an address, the error summary takes the focus,
 
 The [manual](https://design.digitale-barrierefreiheit.org/komponenten/) (in German) shows when to use which component, how it looks and behaves, and all its props, models, events and slots. Your editor shows them, too, while you type.
 
-| Component                                 | Use it for                                                                                       | Manual                                                                                        |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `DbfButton`                               | an action; says when it is still going on and why it is not available                            | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
-| `DbfLoading`                              | a part of a page that loads by itself                                                            | [Progress](https://design.digitale-barrierefreiheit.org/komponenten/progress)                 |
-| `DbfProgress`                             | something that takes its time and whose progress is known, such as an upload                     | [Progress](https://design.digitale-barrierefreiheit.org/komponenten/progress)                 |
-| `DbfGoal`                                 | how much of something has come together, such as donations                                       | [Progress](https://design.digitale-barrierefreiheit.org/komponenten/progress)                 |
-| `DbfIconButton`                           | closing, searching or printing, shown as a symbol                                                | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
-| `DbfToggleButton`                         | something beside a content that is on or off, such as captions                                   | [Toggle Button](https://design.digitale-barrierefreiheit.org/komponenten/toggle-button)       |
-| `DbfSegmentedButton`, `DbfSegment`        | one of two to four short choices, such as a view                                                 | [Segmented Button](https://design.digitale-barrierefreiheit.org/komponenten/segmented-button) |
-| `DbfToolbar`, `DbfToolbarGroup`           | at least three buttons for the content right below them, such as those of a text editor          | [Toolbar](https://design.digitale-barrierefreiheit.org/komponenten/toolbar)                   |
-| `DbfToolbarButton`                        | an action in a toolbar; says why if it can do nothing for now                                    | [Toolbar](https://design.digitale-barrierefreiheit.org/komponenten/toolbar)                   |
-| `DbfRibbon`, `DbfRibbonTab`               | more buttons than a toolbar has room for, on two to four tabs, for people who use them often     | [Ribbon](https://design.digitale-barrierefreiheit.org/komponenten/ribbon)                     |
-| `DbfLink`                                 | a way to a page, a file, another website or a protected area                                     | [Link](https://design.digitale-barrierefreiheit.org/komponenten/link)                         |
-| `DbfLinkList`                             | links that stand on their own                                                                    | [Link](https://design.digitale-barrierefreiheit.org/komponenten/link)                         |
-| `DbfCallToAction`                         | the most important way to go on from a page                                                      | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
-| `DbfNavigation`, `DbfNavigationLink`      | the ways through an app: its areas, the pages of an area or the sections of a page               | [Navigation](https://design.digitale-barrierefreiheit.org/komponenten/navigation)             |
-| `DbfNavigationList`, `DbfNavigationGroup` | the links of a navigation that belong together, always visible or behind a title that opens them | [Navigation](https://design.digitale-barrierefreiheit.org/komponenten/navigation)             |
-| `DbfSkipLink`                             | the first link of every page, which leads past the navigation to the content                     | [Navigation](https://design.digitale-barrierefreiheit.org/komponenten/navigation)             |
-| `DbfBreadcrumbs`                          | the way from the start page to the current one, on websites with three levels or more            | [Breadcrumbs](https://design.digitale-barrierefreiheit.org/komponenten/breadcrumbs)           |
-| `DbfPagination`                           | the pages of a long list, such as search results                                                 | [Pagination](https://design.digitale-barrierefreiheit.org/komponenten/pagination)             |
-| `DbfBadge`, `DbfBadgeCount`               | one word or a number behind a name, such as „Ausgebucht“ or how many messages are unread         | [Badge](https://design.digitale-barrierefreiheit.org/komponenten/badge)                       |
-| `DbfCardList`, `DbfCard`                  | two to six topics, each in a few sentences                                                       | [Card](https://design.digitale-barrierefreiheit.org/komponenten/card)                         |
-| `DbfCarousel`, `DbfCarouselItem`          | three to seven pictures or cards that people look at one after the other in the same place       | [Carousel](https://design.digitale-barrierefreiheit.org/komponenten/carousel)                 |
-| `DbfDisclosure`                           | something that only some people need, behind a title that opens it                               | [Disclosure](https://design.digitale-barrierefreiheit.org/komponenten/disclosure)             |
-| `DbfAccordion`                            | several disclosures below one another, such as frequent questions                                | [Accordion](https://design.digitale-barrierefreiheit.org/komponenten/accordion)               |
-| `DbfTree`, `DbfTreeBranch`                | entries on two or three levels between which people often change, such as files in folders       | [Tree](https://design.digitale-barrierefreiheit.org/komponenten/tree)                         |
-| `DbfTreeLink`                             | an entry of a tree, which leads to a file or to a page                                           | [Tree](https://design.digitale-barrierefreiheit.org/komponenten/tree)                         |
-| `DbfDataTable`                            | many entries of one kind, such as files: people sort and filter them, and act on several at once | [Data Table](https://design.digitale-barrierefreiheit.org/komponenten/data-table)             |
-| `DbfTabs`, `DbfTab`                       | two to four sections of which most people need only one, such as instructions for their device   | [Tabs](https://design.digitale-barrierefreiheit.org/komponenten/tabs)                         |
-| `DbfDialog`                               | a question before something that nobody can undo, or a task with one to three fields             | [Dialog](https://design.digitale-barrierefreiheit.org/komponenten/dialog)                     |
-| `DbfPopover`                              | a few settings or a short explanation, in a small surface that a button opens beside itself      | [Popover](https://design.digitale-barrierefreiheit.org/komponenten/popover)                   |
-| `DbfCallout`                              | a speech bubble that explains something new on a page, until people close it                     | [Callout](https://design.digitale-barrierefreiheit.org/komponenten/callout)                   |
-| `DbfNotice`                               | what people need to know now, such as the result of an action                                    | [Notice](https://design.digitale-barrierefreiheit.org/komponenten/notice)                     |
-| `DbfErrorSummary`                         | all errors of a form at its top, with links to the fields                                        | [Error Summary](https://design.digitale-barrierefreiheit.org/komponenten/error-summary)       |
-| `DbfTextField`                            | an answer on one line                                                                            | [Text Field](https://design.digitale-barrierefreiheit.org/komponenten/text-field)             |
-| `DbfTextArea`                             | an answer on several lines; counts the characters if there is a limit                            | [Text Area](https://design.digitale-barrierefreiheit.org/komponenten/text-area)               |
-| `DbfRichTextEditor`                       | a longer text with headings, lists and links that others read on a page, such as a post          | [Rich Text Editor](https://design.digitale-barrierefreiheit.org/komponenten/rich-text-editor) |
-| `DbfDropdown`                             | one answer out of more than six                                                                  | [Dropdown](https://design.digitale-barrierefreiheit.org/komponenten/dropdown)                 |
-| `DbfRadioGroup`, `DbfRadioButton`         | one answer out of a few                                                                          | [Radio Button](https://design.digitale-barrierefreiheit.org/komponenten/radio-button)         |
-| `DbfCheckboxGroup`, `DbfCheckbox`         | several answers, or a single consent                                                             | [Checkbox](https://design.digitale-barrierefreiheit.org/komponenten/checkbox)                 |
-| `DbfSelectionList`                        | one or several answers out of more than 15, such as languages, with a search                     | [Selection List](https://design.digitale-barrierefreiheit.org/komponenten/selection-list)     |
-| `DbfSwitchGroup`, `DbfSwitch`             | settings that apply at once                                                                      | [Switch](https://design.digitale-barrierefreiheit.org/komponenten/switch)                     |
+| Component                                   | Use it for                                                                                         | Manual                                                                                        |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `DbfButton`                                 | an action; says when it is still going on and why it is not available                              | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
+| `DbfLoading`                                | a part of a page that loads by itself                                                              | [Progress](https://design.digitale-barrierefreiheit.org/komponenten/progress)                 |
+| `DbfProgress`                               | something that takes its time and whose progress is known, such as an upload                       | [Progress](https://design.digitale-barrierefreiheit.org/komponenten/progress)                 |
+| `DbfGoal`                                   | how much of something has come together, such as donations                                         | [Progress](https://design.digitale-barrierefreiheit.org/komponenten/progress)                 |
+| `DbfIconButton`                             | closing, searching or printing, shown as a symbol                                                  | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
+| `DbfToggleButton`                           | something beside a content that is on or off, such as captions                                     | [Toggle Button](https://design.digitale-barrierefreiheit.org/komponenten/toggle-button)       |
+| `DbfSegmentedButton`, `DbfSegment`          | one of two to four short choices, such as a view                                                   | [Segmented Button](https://design.digitale-barrierefreiheit.org/komponenten/segmented-button) |
+| `DbfToolbar`, `DbfToolbarGroup`             | at least three buttons for the content right below them, such as those of a text editor            | [Toolbar](https://design.digitale-barrierefreiheit.org/komponenten/toolbar)                   |
+| `DbfToolbarButton`                          | an action in a toolbar; says why if it can do nothing for now                                      | [Toolbar](https://design.digitale-barrierefreiheit.org/komponenten/toolbar)                   |
+| `DbfRibbon`, `DbfRibbonTab`                 | more buttons than a toolbar has room for, on two to four tabs, for people who use them often       | [Ribbon](https://design.digitale-barrierefreiheit.org/komponenten/ribbon)                     |
+| `DbfLink`                                   | a way to a page, a file, another website or a protected area                                       | [Link](https://design.digitale-barrierefreiheit.org/komponenten/link)                         |
+| `DbfLinkList`                               | links that stand on their own                                                                      | [Link](https://design.digitale-barrierefreiheit.org/komponenten/link)                         |
+| `DbfCallToAction`                           | the most important way to go on from a page                                                        | [Button](https://design.digitale-barrierefreiheit.org/komponenten/button)                     |
+| `DbfAppFrame`, `DbfAppArea`                 | the frame of an app: its name, the organization, the areas in a column, the account and the colors | [App Frame](https://design.digitale-barrierefreiheit.org/komponenten/app-frame)               |
+| `DbfHeader`                                 | the top of every page of a website: logo, areas, search, languages and the colors                  | [Header](https://design.digitale-barrierefreiheit.org/komponenten/header)                     |
+| `DbfFooter`                                 | the end of every page of a website: how people reach you, and links that the law asks for          | [Footer](https://design.digitale-barrierefreiheit.org/komponenten/footer)                     |
+| `DbfColorSchemeSwitch`, `DbfContrastSwitch` | dark mode and more contrast in another place, such as the settings; both frames above hold them    | [Header](https://design.digitale-barrierefreiheit.org/komponenten/header)                     |
+| `DbfNavigation`, `DbfNavigationLink`        | the ways through an app: its areas, the pages of an area or the sections of a page                 | [Navigation](https://design.digitale-barrierefreiheit.org/komponenten/navigation)             |
+| `DbfNavigationList`, `DbfNavigationGroup`   | the links of a navigation that belong together, always visible or behind a title that opens them   | [Navigation](https://design.digitale-barrierefreiheit.org/komponenten/navigation)             |
+| `DbfSkipLink`                               | the first link of every page, which leads past the navigation to the content                       | [Navigation](https://design.digitale-barrierefreiheit.org/komponenten/navigation)             |
+| `DbfBreadcrumbs`                            | the way from the start page to the current one, on websites with three levels or more              | [Breadcrumbs](https://design.digitale-barrierefreiheit.org/komponenten/breadcrumbs)           |
+| `DbfPagination`                             | the pages of a long list, such as search results                                                   | [Pagination](https://design.digitale-barrierefreiheit.org/komponenten/pagination)             |
+| `DbfBadge`, `DbfBadgeCount`                 | one word or a number behind a name, such as „Ausgebucht“ or how many messages are unread           | [Badge](https://design.digitale-barrierefreiheit.org/komponenten/badge)                       |
+| `DbfCardList`, `DbfCard`                    | two to six topics, each in a few sentences                                                         | [Card](https://design.digitale-barrierefreiheit.org/komponenten/card)                         |
+| `DbfCollection`, `DbfCollectionItem`        | posts, events and everything else that grows: pages to look through, the newest first              | [Collection](https://design.digitale-barrierefreiheit.org/komponenten/collection)             |
+| `DbfDescriptionList`, `DbfDescription`      | facts about one thing, such as time, place and price of an event                                   | [Description List](https://design.digitale-barrierefreiheit.org/komponenten/description-list) |
+| `DbfCarousel`, `DbfCarouselItem`            | three to seven pictures or cards that people look at one after the other in the same place         | [Carousel](https://design.digitale-barrierefreiheit.org/komponenten/carousel)                 |
+| `DbfDisclosure`                             | something that only some people need, behind a title that opens it                                 | [Disclosure](https://design.digitale-barrierefreiheit.org/komponenten/disclosure)             |
+| `DbfAccordion`                              | several disclosures below one another, such as frequent questions                                  | [Accordion](https://design.digitale-barrierefreiheit.org/komponenten/accordion)               |
+| `DbfTree`, `DbfTreeBranch`                  | entries on two or three levels between which people often change, such as files in folders         | [Tree](https://design.digitale-barrierefreiheit.org/komponenten/tree)                         |
+| `DbfTreeLink`                               | an entry of a tree, which leads to a file or to a page                                             | [Tree](https://design.digitale-barrierefreiheit.org/komponenten/tree)                         |
+| `DbfDataTable`                              | many entries of one kind, such as files: people sort and filter them, and act on several at once   | [Data Table](https://design.digitale-barrierefreiheit.org/komponenten/data-table)             |
+| `DbfTabs`, `DbfTab`                         | two to four sections of which most people need only one, such as instructions for their device     | [Tabs](https://design.digitale-barrierefreiheit.org/komponenten/tabs)                         |
+| `DbfDialog`                                 | a question before something that nobody can undo, or a task with one to three fields               | [Dialog](https://design.digitale-barrierefreiheit.org/komponenten/dialog)                     |
+| `DbfPopover`                                | a few settings or a short explanation, in a small surface that a button opens beside itself        | [Popover](https://design.digitale-barrierefreiheit.org/komponenten/popover)                   |
+| `DbfCallout`                                | a speech bubble that explains something new on a page, until people close it                       | [Callout](https://design.digitale-barrierefreiheit.org/komponenten/callout)                   |
+| `DbfNotice`                                 | what people need to know now, such as the result of an action                                      | [Notice](https://design.digitale-barrierefreiheit.org/komponenten/notice)                     |
+| `DbfErrorSummary`                           | all errors of a form at its top, with links to the fields                                          | [Error Summary](https://design.digitale-barrierefreiheit.org/komponenten/error-summary)       |
+| `DbfTextField`                              | an answer on one line                                                                              | [Text Field](https://design.digitale-barrierefreiheit.org/komponenten/text-field)             |
+| `DbfTextArea`                               | an answer on several lines; counts the characters if there is a limit                              | [Text Area](https://design.digitale-barrierefreiheit.org/komponenten/text-area)               |
+| `DbfPasswordField`                          | a password, which people can see; says which rules it meets and suggests a good one                | [Password Field](https://design.digitale-barrierefreiheit.org/komponenten/password-field)     |
+| `DbfCodeField`                              | a code from a letter, a message or an app, in groups that are easy to compare                      | [Code Field](https://design.digitale-barrierefreiheit.org/komponenten/code-field)             |
+| `DbfRichTextEditor`                         | a longer text with headings, lists and links that others read on a page, such as a post            | [Rich Text Editor](https://design.digitale-barrierefreiheit.org/komponenten/rich-text-editor) |
+| `DbfDropdown`                               | one answer out of more than six                                                                    | [Dropdown](https://design.digitale-barrierefreiheit.org/komponenten/dropdown)                 |
+| `DbfRadioGroup`, `DbfRadioButton`           | one answer out of a few                                                                            | [Radio Button](https://design.digitale-barrierefreiheit.org/komponenten/radio-button)         |
+| `DbfCheckboxGroup`, `DbfCheckbox`           | several answers, or a single consent                                                               | [Checkbox](https://design.digitale-barrierefreiheit.org/komponenten/checkbox)                 |
+| `DbfSelectionList`                          | one or several answers out of more than 15, such as languages, with a search                       | [Selection List](https://design.digitale-barrierefreiheit.org/komponenten/selection-list)     |
+| `DbfSwitchGroup`, `DbfSwitch`               | settings that apply at once                                                                        | [Switch](https://design.digitale-barrierefreiheit.org/komponenten/switch)                     |
 
 The online manual may not have the newest pages yet. They are in `docs/komponenten/` of the design system.
 
@@ -189,6 +213,8 @@ The online manual may not have the newest pages yet. They are in `docs/komponent
 - **Ids** come from the components. Give a field or a group an `id` only if something refers to it, such as the error summary.
 - **Pages from the server** are complete and usable before JavaScript has loaded, or without it. What people answer or open in the meantime stays as it is.
 - **The current page** is marked in every navigation without your help, with Nuxt as well as with Vue Router. When people open another page of your app, `DbfNavigation` closes its menu, in which only the group of the new page stays open, and moves the focus to the title of the new page, so that screen readers read it out. Leave out `<NuxtRouteAnnouncer>`, which would read out the title once more. The browser's back button leads people to the place and the link where they were, with the same groups open. With `v-model:open` your app alone decides which groups open and close with a new page.
+- **The frame of an app** holds everything around a page: `<DbfAppFrame>` brings the link past the header, `<main id="inhalt">`, both switches for the colors and, if the column holds nothing but a list of areas, the button that shrinks it to symbols. Put it into the layout of your app and the pages into its slot. Each page begins with its `<h1>`. Leave `tenant` out on pages that belong to no organization, and the slot `areas`, too.
+- **Signing out** sends a form to `signOutAction`, which works without JavaScript. If your app signs people out itself, listen with `@sign-out.prevent`.
 - **A column beside the text** stays in the window with [`navigation-beside`](https://design.digitale-barrierefreiheit.org/komponenten/navigation#spalte-die-stehen-bleibt) in your CSS, and `DbfNavigation` does the rest: people see the current entry, if possible with its whole group, a title stays in its place when they open or close a group with it, and a double click on a link counts once.
 - **A long list** with `DbfPagination` begins every page at its top, also in an app that changes only the articles. The focus moves to the title, so let the `<h1>` name the page: „Artikel, Seite 2 von 12“.
 - **Tabs** write the chosen section into the address, so that people can share it and still find it after loading the page anew. A link that ends with the `id` of a section, or of something in it, opens that section. Leave your `v-model` empty at first: otherwise people would see the first section until the scripts have arrived, and only then the one that your app has chosen. In a narrow column the names are links above all sections.
@@ -199,7 +225,7 @@ The online manual may not have the newest pages yet. They are in `docs/komponent
 - **A deleted entry** makes room for a notice with `takes-focus` and a button that takes it back: the focus goes on to the title of the notice instead of getting lost with the entry.
 - **Something that loads** has its place on the page all the time: `DbfLoading` and `DbfProgress` are empty while nothing goes on, but screen readers hear only what changes in an element that they already know. So switch them with `loading` and `running`, never with `v-if`.
 - **A dialog** stays open after its button until your app closes it. So you can check the fields, or wait for your server with `loading`. „Abbrechen“ and the Escape key close it at once.
-- **A callout** goes when people close it. Whether they see it again on their next visit is up to your app, because the components store nothing: remember it in the profile or in a cookie, which your server can read before it shows the page.
+- **A callout** goes when people close it. Whether they see it again on their next visit is up to your app, because the components store nothing but how people want a page to look: remember it in the profile or in a cookie, which your server can read before it shows the page.
 - **Toolbars and ribbons** keep the focus and the marked words in the text while people use them. After „Rückgängig“ or „Wiederholen“, give `v-model:status` a sentence that says what has changed, for people who do not see the text. A ribbon needs the `id` of the element that takes the focus, not of one around it.
 - **A data table** sorts its rows itself, or tells your app the new order if there are several pages. Write the order and the filters into the address, so that people find the same table again. Without JavaScript the table sends them in forms: the order as `sortierung`, of which the last value counts, the chosen rows as `auswahl` and the action as `aktion`.
 - **A text from the editor** is HTML, and anyone can change it on its way to your server. So let the server check it, as the [manual](https://design.digitale-barrierefreiheit.org/komponenten/rich-text-editor#schnittstelle-css-klassen) says, before a page shows it with `v-html`. Where the scripts do not come, people send plain text, of which every line becomes a paragraph. The editor builds on [Tiptap](https://tiptap.dev/), which your app loads only once an editor stands on the page.
@@ -220,17 +246,21 @@ npx vitest
 
 `npm ci` installs everything, the second command a browser for the end-to-end tests. `npx vitest` runs the unit tests again with every change.
 
-| You want to …                               | Command                                   |
-| ------------------------------------------- | ----------------------------------------- |
-| try the components on http://localhost:3000 | `npm run build && npx nuxt dev tests/app` |
-| check types, code style and format          | `npm run typecheck && npm run lint`       |
-| run all tests, also those in a browser      | `npm test`                                |
-| build the library                           | `npm run build`                           |
+| You want to …                                          | Command                                   |
+| ------------------------------------------------------ | ----------------------------------------- |
+| open the demo on http://localhost:3000/demo/           | `npm run build && npx nuxt dev demo`      |
+| open the app of the tests on http://localhost:3000     | `npm run build && npx nuxt dev tests/app` |
+| check types, code style and format                     | `npm run typecheck && npm run lint`       |
+| run all tests, also those in a browser                 | `npm test`                                |
+| build the library                                      | `npm run build`                           |
+| build the demo as static pages (`demo/.output/public`) | `npm run build && npx nuxt generate demo` |
 
 GitHub runs all checks and tests on every push and every pull request.
+
+The demo is a good place to see how a whole app fits together: the frame in `demo/app/layouts/`, a form in several steps in `demo/app/pages/[organisation]/pruefungen/neu/`, a table with filters in `demo/app/pages/[organisation]/maengel/`.
 
 The manual comes first: it specifies every component, and a test compares both. If something is missing or wrong there, it is corrected there before the component changes. [AGENTS.md](AGENTS.md) explains how the library is built and which rules hold for its code – for people as well as for AI agents.
 
 ## License
 
-[MIT](LICENSE). The CSS of the design system has [a license of its own](https://github.com/digitale-barrierefreiheit/design-system#licence).
+[MIT](LICENSE). The CSS of the design system has [a license of its own](https://github.com/digitale-barrierefreiheit/design-system#licence). The logos of the association, which the demo takes from there, are under no license: they show that something comes from the association, so an app of yours needs a logo of its own.

@@ -1,11 +1,12 @@
 /**
  * Remembers what people did last: which button or field they used, and whether they still wait for the
- * result or have gone on, so that a notice knows whether it belongs to that. The rules are those of the script that the manual shows for websites without
- * Vue.
+ * result or have gone on, so that a notice knows whether it belongs to that. The rules are those of the script
+ * that the manual shows for websites without Vue.
  *
  * @module
  */
-import { onBeforeMount, onUnmounted, shallowReadonly, shallowRef, type ShallowRef } from 'vue'
+import { shallowReadonly, shallowRef, type ShallowRef } from 'vue'
+import { createPageService } from './page-service.ts'
 
 /**
  * What a component can learn about the last action of people.
@@ -48,11 +49,6 @@ const FIELDS = 'input, select, textarea, [contenteditable]'
 const MOVING_KEYS = /^(Tab|Arrow|Page|Home|End| )/
 
 /**
- * Notices and buttons on the page. Without one, nobody has to know what people do.
- */
-const observers = new Set<symbol>()
-
-/**
  * Button or field that people used last.
  */
 const lastUsed = shallowRef<HTMLElement | null>(null)
@@ -66,11 +62,6 @@ let pressed: HTMLElement | null = null
  * Element that had the focus when they did so.
  */
 let focusedAtPress: Element | null = null
-
-/**
- * What ends the observation of the page, as long as it goes on.
- */
-let observation: AbortController | undefined
 
 /**
  * Finds the field with the focus.
@@ -142,9 +133,9 @@ function noteInput({ target }: Event): void {
 /**
  * Observes what people do on the page.
  *
- * @returns What ends the observation.
+ * @returns A function that ends the observation and forgets everything.
  */
-function observePage(): AbortController {
+function observePage(): () => void {
   const end = new AbortController()
   const options = { capture: true, passive: true, signal: end.signal }
   document.addEventListener('click', notePress, options)
@@ -153,35 +144,18 @@ function observePage(): AbortController {
   document.addEventListener('keydown', ({ key }) => MOVING_KEYS.test(key) && goOn(), options)
   document.addEventListener('wheel', ({ ctrlKey: zooms }) => !zooms && goOn(), options)
   document.addEventListener('touchmove', ({ touches }) => touches.length < 2 && goOn(), options)
-  return end
-}
-
-/**
- * Notes that a notice or a button has left the page. With the last one, everything is forgotten.
- *
- * @param observer - The one that has left.
- */
-function leavePage(observer: symbol): void {
-  observers.delete(observer)
-  if (observers.size > 0) return
-  observation?.abort()
-  observation = undefined
-  lastUsed.value = null
-  goOn()
+  return () => {
+    end.abort()
+    lastUsed.value = null
+    goOn()
+  }
 }
 
 /**
  * Remembers what people do as long as the component that is being set up is on the page. Every button does so,
  * for a notice that may appear in its place and could not know otherwise what has happened before.
  */
-export function rememberActions(): void {
-  const observer = Symbol('observer')
-  onBeforeMount(() => {
-    observers.add(observer)
-    observation ??= observePage()
-  })
-  onUnmounted(() => leavePage(observer))
-}
+export const rememberActions = createPageService(observePage)
 
 /**
  * Lets the component that is being set up know what people do as long as it is on the page.

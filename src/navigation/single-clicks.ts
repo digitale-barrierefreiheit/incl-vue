@@ -5,7 +5,7 @@
  *
  * @module
  */
-import type { ShallowRef } from 'vue'
+import type { Ref } from 'vue'
 import { useClicksWithin } from '../shared/clicks-within.ts'
 import { DOUBLE_CLICK_TIME, ignoreClicks, isByPointer } from '../shared/second-press.ts'
 import { onNewPage } from './new-page.ts'
@@ -18,8 +18,8 @@ import { onNewPage } from './new-page.ts'
  * @param isBesideText - Whether it stands beside the text.
  */
 export function useSingleClicks(
-  navigation: Readonly<ShallowRef<HTMLElement | null>>,
-  isBesideText: Readonly<ShallowRef<boolean>>,
+  navigation: Readonly<Ref<HTMLElement | null>>,
+  isBesideText: Readonly<Ref<boolean>>,
 ): void {
   onNewPage(() => {
     if (isBesideText.value && navigation.value!.matches(':hover')) ignoreClicks(DOUBLE_CLICK_TIME)

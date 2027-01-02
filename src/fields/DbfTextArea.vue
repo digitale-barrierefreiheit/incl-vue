@@ -6,6 +6,7 @@
 import { useTemplateRef } from 'vue'
 import { warnWhen } from '../shared/developer-warnings.ts'
 import type { ControlAttributes } from '../shared/native-attributes.ts'
+import { useUnreportedText } from '../shared/unreported-text.ts'
 import CharacterCount from './CharacterCount.vue'
 import LabeledField from './LabeledField.vue'
 
@@ -16,6 +17,7 @@ const {
   hint,
   error,
   optional = false,
+  asPageTitle = false,
   readonly = false,
   disabled = false,
   rows = 5,
@@ -34,6 +36,12 @@ const {
      * @default false
      */
     optional?: boolean
+    /**
+     * Whether the label is the title of the page. Only on a page that asks nothing else.
+     *
+     * @default false
+     */
+    asPageTitle?: boolean
     /**
      * Whether people can read the text but not change it here. Only with a `hint` that says why.
      *
@@ -67,11 +75,20 @@ const value = defineModel<string>({ required: true })
  */
 const area = useTemplateRef<HTMLTextAreaElement>('area')
 
+useUnreportedText(area, value)
 warnWhen(() => limit !== undefined && !hint, 'A `limit` needs a `hint` that names it.')
 </script>
 
 <template>
-  <LabeledField v-bind="$attrs" :label :hint :error :optional :locked="readonly || disabled">
+  <LabeledField
+    v-bind="$attrs"
+    :label
+    :hint
+    :error
+    :optional
+    :as-page-title
+    :locked="readonly || disabled"
+  >
     <template #default="control">
       <textarea
         v-bind="control"

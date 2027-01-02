@@ -80,14 +80,14 @@ function listComments(element: Element): Node[] {
 }
 
 /**
- * Removes the space around the words beside an input. Their label is a flex container, which shows
- * none.
+ * Removes the space around the words in a label, beside its input, and in the name of an app, behind its signet. Both are
+ * flex containers, which show none.
  *
  * @param container - Element around the HTML.
  */
-function trimControlLabels(container: Element): void {
-  container.querySelectorAll('label > input').forEach(({ parentElement: label }) => {
-    label!.childNodes.forEach((node) => {
+function trimFlexContainers(container: Element): void {
+  container.querySelectorAll('label:has(> input), .app-name').forEach(({ childNodes }) => {
+    childNodes.forEach((node) => {
       if (node instanceof Text) node.data = node.data.trim()
     })
   })
@@ -104,6 +104,16 @@ function trimWords(container: Element): void {
     if (firstChild instanceof Text) firstChild.data = firstChild.data.trimStart()
     if (lastChild instanceof Text) lastChild.data = lastChild.data.trimEnd()
   })
+}
+
+/**
+ * Removes the space between the parts of a day, because the manual writes each of them on a line of its own. People see
+ * this space, so a test of the collection makes sure that it is there.
+ *
+ * @param container - Element around the HTML.
+ */
+function joinPartsOfDays(container: Element): void {
+  container.querySelectorAll('.calendar-day').forEach((day) => day.replaceChildren(...day.children))
 }
 
 /**
@@ -135,8 +145,8 @@ function unifyIds(container: Element): void {
 /**
  * Writes HTML in one canonical form, so that two pieces with the same meaning look the same: without
  * comments, with sorted attributes and classes, with the same ids for the same references, without the
- * line breaks and indentation between elements, beside an input, in a button, a term or a paragraph, and
- * with every other run of space as a single one.
+ * line breaks and indentation between elements, beside an input or a signet, in a button, a term or a
+ * paragraph, without the space between the parts of a day, and with every other run of space as a single one.
  *
  * @param html - HTML as rendered or as written in the manual.
  * @returns The canonical form of the HTML.
@@ -148,8 +158,9 @@ export function canonicalize(html: string): string {
     .replace(/>\s*\n\s*</g, '><')
     .replace(/[ \n]+/g, ' ')
   listComments(container).forEach((comment) => comment.parentNode?.removeChild(comment))
-  trimControlLabels(container)
+  trimFlexContainers(container)
   trimWords(container)
+  joinPartsOfDays(container)
   unifyIds(container)
   container.querySelectorAll('*').forEach((element) => {
     sortClasses(element)

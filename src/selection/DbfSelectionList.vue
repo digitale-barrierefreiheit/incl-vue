@@ -4,6 +4,7 @@
  * frequent options stand first and the others behind a title, or all of them in a box that scrolls.
  */
 import { computed, toRef, useTemplateRef, watch } from 'vue'
+import { useClearedForm } from '../shared/cleared-form.ts'
 import { useControlIds } from '../shared/control-ids.ts'
 import { warnWhen } from '../shared/developer-warnings.ts'
 import { isInFilter } from '../shared/filter-fields.ts'
@@ -14,7 +15,6 @@ import { referTo } from '../shared/references.ts'
 import { useSpokenLine } from '../shared/spoken-line.ts'
 import { readFirstAnswer, useAnswer } from './answer.ts'
 import ChosenNames from './ChosenNames.vue'
-import { useClearedForm } from './cleared-form.ts'
 import FrequentOptions from './FrequentOptions.vue'
 import { CHOSEN_BESIDES_LABEL, CHOSEN_LABEL, nameSearch, nameSkipLink } from './list-words.ts'
 import { useOptionCount } from './option-count.ts'
@@ -45,6 +45,7 @@ const {
   hint,
   error,
   optional = false,
+  asPageTitle = false,
   name,
 } = defineProps<
   ElementAttributes & {
@@ -88,6 +89,12 @@ const {
      * @default false
      */
     optional?: boolean
+    /**
+     * Whether the legend is the title of the page. Only on a page that asks nothing else.
+     *
+     * @default false
+     */
+    asPageTitle?: boolean
     /** Name under which a form sends the answer. */
     name?: string
   }
@@ -245,7 +252,16 @@ warnWhen(
 </script>
 
 <template>
-  <LabeledGroup v-bind="groupAttributes" :legend :hint :hint-id :error :error-id :optional>
+  <LabeledGroup
+    v-bind="groupAttributes"
+    :legend
+    :hint
+    :hint-id
+    :error
+    :error-id
+    :optional
+    :as-page-title
+  >
     <div
       ref="frame"
       class="selection-list"

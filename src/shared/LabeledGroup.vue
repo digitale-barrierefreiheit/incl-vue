@@ -7,6 +7,7 @@ import { vEarlyChoices } from './early-choices.ts'
 import FieldNotes from './FieldNotes.vue'
 import { LabelWords } from './LabelWords.ts'
 import type { ElementAttributes } from './native-attributes.ts'
+import { QuestionTitle } from './QuestionTitle.ts'
 
 const {
   legend,
@@ -15,6 +16,7 @@ const {
   error,
   errorId,
   optional = false,
+  asPageTitle = false,
 } = defineProps<
   ElementAttributes & {
     /** Question or name of the group. */
@@ -33,6 +35,12 @@ const {
      * @default false
      */
     optional?: boolean
+    /**
+     * Whether the legend is the title of the page.
+     *
+     * @default false
+     */
+    asPageTitle?: boolean
   }
 >()
 
@@ -44,7 +52,9 @@ defineSlots<{
 
 <template>
   <fieldset v-early-choices class="field-group">
-    <legend class="field-legend"><LabelWords :words="legend" :optional /></legend>
+    <legend class="field-legend">
+      <QuestionTitle :as-page-title><LabelWords :words="legend" :optional /></QuestionTitle>
+    </legend>
     <FieldNotes :hint :hint-id :error :error-id />
     <slot />
   </fieldset>

@@ -8,9 +8,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, nextTick, ref } from 'vue'
 import { createMemoryHistory, createRouter, type RouteComponent } from 'vue-router'
 import { mountExample } from '../../__tests__/examples.ts'
+import { listMarks } from '../../__tests__/page-links.ts'
 import { openRouter } from '../../__tests__/routers.ts'
 import { openServerPage } from '../../__tests__/server-pages.ts'
-import { listMarks, listOpenBranches, PAPERS } from './trees.ts'
+import { listOpenBranches, PAPERS } from './trees.ts'
 
 /**
  * Component of an app that shows a folder with everything in it, also with other folders.

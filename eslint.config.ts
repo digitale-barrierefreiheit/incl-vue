@@ -58,7 +58,7 @@ export default defineConfig(
   },
   {
     name: 'dbf/pages',
-    files: ['tests/app/app/pages/**/*.vue'],
+    files: ['{tests/app,demo}/app/pages/**/*.vue'],
     rules: { 'vue/multi-word-component-names': 'off' },
   },
   {

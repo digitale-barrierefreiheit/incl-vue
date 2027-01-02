@@ -15,6 +15,11 @@ export interface DbfNouns {
 }
 
 /**
+ * Ends of plurals that get an „n“ after words such as „von“: „12 Dokumente“, but „von 12 Dokumenten“.
+ */
+const ENDS_WITHOUT_N = /(e|el|er)$/
+
+/**
  * Says how many there are of something.
  *
  * @param count - How many there are.
@@ -23,4 +28,16 @@ export interface DbfNouns {
  */
 export function countNouns(count: number, { one, many }: DbfNouns): string {
   return `${count} ${count === 1 ? one : many}`
+}
+
+/**
+ * Says of how many something is a part.
+ *
+ * @param count - How many there are altogether.
+ * @param nouns - What they are called.
+ * @returns The number with „von“ and the right form of the noun, such as „von 12 Dokumenten“.
+ */
+export function countWhole(count: number, { one, many }: DbfNouns): string {
+  const manyAfterVon = ENDS_WITHOUT_N.test(many) ? `${many}n` : many
+  return `von ${countNouns(count, { one, many: manyAfterVon })}`
 }
